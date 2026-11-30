@@ -10,7 +10,7 @@ import os
 
 from .rate_limit import limiter
 
-from .routers import auth, catalogos, catalogos_admin, clientes, vehiculos, proveedores, refacciones, herramientas, servicios, dashboard, codigos_postales, fotos, portal_cliente, citas, chatbot, inspecciones, promociones, empleados, configuracion_taller, comisiones, roles, usuarios, cotizaciones, errores as errores_router, superadmin, facturacion, inventario, seguimiento, nota_publica, domicilio, recepcion, notificaciones, paquetes_servicio, nomina, pagos_en_linea, contacto, diagnostico, integracion, consumo as consumo_router, auditoria as auditoria_router, metricas_web
+from .routers import auth, catalogos, catalogos_admin, clientes, vehiculos, proveedores, refacciones, herramientas, servicios, dashboard, codigos_postales, fotos, portal_cliente, citas, chatbot, inspecciones, promociones, empleados, configuracion_taller, comisiones, roles, usuarios, cotizaciones, errores as errores_router, superadmin, facturacion, inventario, seguimiento, nota_publica, domicilio, recepcion, notificaciones, paquetes_servicio, nomina, pagos_en_linea, contacto, diagnostico, integracion, agente_wa, consumo as consumo_router, auditoria as auditoria_router, metricas_web
 from . import seed
 from . import seed_codigos_postales
 from . import seed_marcas_modelos
@@ -251,6 +251,7 @@ try:
 except Exception:  # noqa: BLE001 — opcional
     pass
 app.include_router(auth.router)
+app.include_router(agente_wa.router)
 app.include_router(metricas_web.router, prefix="/api")
 app.include_router(dashboard.router)
 app.include_router(clientes.router)
