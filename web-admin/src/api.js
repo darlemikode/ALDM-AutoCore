@@ -84,7 +84,12 @@ function pedirConCache(path) {
   const promesa = request(path);
   cacheGet.set(path, { enVuelo: promesa, t: 0 });
   return promesa.then(
-    (datos) => { cacheGet.set(path, { t: Date.now(), datos: copia(datos) }); return datos; },
+    (datos) => {
+      // Un catálogo vacío no se guarda: así un fallo momentáneo no deja las listas vacías 5 minutos
+      const vacio = Array.isArray(datos) ? datos.length === 0 : !!datos && typeof datos === "object" && Object.values(datos).every((v) => Array.isArray(v) && v.length === 0);
+      if (vacio) cacheGet.delete(path); else cacheGet.set(path, { t: Date.now(), datos: copia(datos) });
+      return datos;
+    },
     (err) => { cacheGet.delete(path); throw err; },
   );
 }

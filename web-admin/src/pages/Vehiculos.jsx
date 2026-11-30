@@ -139,9 +139,17 @@ export default function Vehiculos() {
   }
 
   // Catálogos (marcas, modelos, colores): una sola vez
-  useEffect(() => {
-    api.get("/vehiculos/catalogos").then((cat) => { setMarcas(cat.marcas); setModelos(cat.modelos); setColores(cat.colores); }).catch(() => {});
-  }, []);
+  // Si falla o llega vacío, se reintenta solo y también al abrir el formulario (antes quedaba vacío hasta salir y volver a entrar)
+  function cargarCatalogos(intento = 0) {
+    api.get("/vehiculos/catalogos")
+      .then((cat) => {
+        setMarcas(cat.marcas || []); setModelos(cat.modelos || []); setColores(cat.colores || []);
+        if (!(cat.marcas || []).length && intento < 2) setTimeout(() => cargarCatalogos(intento + 1), 1200);
+      })
+      .catch(() => { if (intento < 2) setTimeout(() => cargarCatalogos(intento + 1), 1200); });
+  }
+  useEffect(() => { cargarCatalogos(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  useEffect(() => { if (editing && !marcas.length) cargarCatalogos(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [editing]);
 
   useEffect(() => { cargarResumen(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [idCliente]);
 
