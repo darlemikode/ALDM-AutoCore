@@ -144,6 +144,7 @@ export default function ServicioDetalle() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [eligiendoCV, setEligiendoCV] = useState(false);
   const [editandoNombre, setEditandoNombre] = useState(false);
+  const [fichaTab, setFichaTab] = useState(null); // detalle desplegado bajo el encabezado: "cliente" | "vehiculo" | "taller" | null
   const [nombreTemp, setNombreTemp] = useState("");
   const [subiendoFotoVeh, setSubiendoFotoVeh] = useState(false);
   const [verFotoVeh, setVerFotoVeh] = useState(false); // visualizador interno de la foto del vehículo
@@ -1017,8 +1018,12 @@ export default function ServicioDetalle() {
             <div>
               <div className="orden-hero-etiqueta">Cliente</div>
               <div className="orden-hero-valor">{servicio.cliente ? `${servicio.cliente.nombre_cliente} ${servicio.cliente.paterno_cliente || ""}` : "Toca para elegir…"}</div>
-              <div className="orden-hero-meta">{servicio.cliente?.numero_cuenta}{servicio.cliente?.telefono1 ? ` · ${servicio.cliente.telefono1}` : ""}</div>
+              <div className="orden-hero-meta">{[servicio.cliente?.telefono1, servicio.cliente?.correo_cliente].filter(Boolean).join(" · ") || "Sin teléfono ni correo"}</div>
             </div>
+            <button type="button" className={`orden-hero-expandir${fichaTab === "cliente" ? " abierto" : ""}`} aria-expanded={fichaTab === "cliente"} title={`${fichaTab === "cliente" ? "Ocultar" : "Ver"} datos de cliente`}
+              onClick={(e) => { e.stopPropagation(); setFichaTab((t) => (t === "cliente" ? null : "cliente")); }}>
+              <span>{fichaTab === "cliente" ? "Ocultar" : "Detalles"}</span><span className="orden-hero-flecha">▾</span>
+            </button>
           </div>
           <div className="orden-hero-bloque" style={{ "--acc": "var(--blue-600)", "--acc-soft": "var(--blue-100)", cursor: abierta ? "pointer" : "default" }}
             onClick={() => abierta && hasPermission("servicios.editar") && setEligiendoCV(true)} title={abierta ? "Elegir o cambiar el cliente y el vehículo" : undefined}>
@@ -1028,8 +1033,16 @@ export default function ServicioDetalle() {
               <div className="orden-hero-valor">
                 {[servicio.vehiculo?.marca?.nombre_marca, servicio.vehiculo?.modelo?.nombre_modelo].filter(Boolean).join(" ") || (servicio.id_cliente ? "Toca para elegir…" : "—")}
               </div>
-              <div className="orden-hero-meta">{servicio.vehiculo?.numero_cuenta} · Placas {servicio.vehiculo?.placas_vehiculo || "—"}</div>
+              <div className="orden-hero-meta">{[
+                servicio.km_llegada != null && servicio.km_llegada !== "" && `${Number(servicio.km_llegada).toLocaleString("es-MX")} km`,
+                servicio.vehiculo?.placas_vehiculo && `Placas ${servicio.vehiculo.placas_vehiculo}`,
+                servicio.vehiculo?.numserie_vehiculo && `VIN ${servicio.vehiculo.numserie_vehiculo}`,
+              ].filter(Boolean).join(" · ") || "Sin km, placas ni VIN"}</div>
             </div>
+            <button type="button" className={`orden-hero-expandir${fichaTab === "vehiculo" ? " abierto" : ""}`} aria-expanded={fichaTab === "vehiculo"} title={`${fichaTab === "vehiculo" ? "Ocultar" : "Ver"} datos de vehículo`}
+              onClick={(e) => { e.stopPropagation(); setFichaTab((t) => (t === "vehiculo" ? null : "vehiculo")); }}>
+              <span>{fichaTab === "vehiculo" ? "Ocultar" : "Detalles"}</span><span className="orden-hero-flecha">▾</span>
+            </button>
           </div>
           {tieneModuloEmpleados && <div className="orden-hero-bloque" style={{ "--acc": "var(--violet-600)", "--acc-soft": "var(--violet-100)" }}>
             <span className="orden-hero-icono"><IconoAuto valor="👷" size={22} /></span>
@@ -1061,18 +1074,34 @@ export default function ServicioDetalle() {
               onChange={(v) => cambiarFecha("fecha_salida_servicio", v)} />
             {!servicio.fecha_salida_servicio && <small>Sin capturar: la nota usa la fecha en que se genera.</small>}
           </label>
+          <button type="button" className={`orden-hero-expandir orden-hero-taller${fichaTab === "taller" ? " abierto" : ""}`} aria-expanded={fichaTab === "taller"} onClick={() => setFichaTab((t) => (t === "taller" ? null : "taller"))}>
+            <IconoAuto valor="🏢" size={15} /><span>{fichaTab === "taller" ? "Ocultar datos del taller" : "Datos del taller"}</span><span className="orden-hero-flecha">▾</span>
+          </button>
         </div>
 
       </div>
 
-      <div className="datos-3-bloques">
+      <div className={`datos-3-bloques ficha${fichaTab ? "" : " cerrada"}`} data-tab={fichaTab || "vehiculo"}>
         <div className="nota-bloque">
           <div className="nota-bloque-header"><span className="icono"><IconoAuto valor="🧑" size={18} /></span><h2>Datos del cliente</h2></div>
           <div className="nota-bloque-body">
             <dl className="datos-lista">
               <div className="dato"><dt>ID / Cuenta</dt><dd>{servicio.cliente?.numero_cuenta || "—"}</dd></div>
               <div className="dato ancho"><dt>Nombre</dt><dd>{servicio.cliente?.nombre_cliente} {servicio.cliente?.paterno_cliente || ""}</dd></div>
-              <div className="dato"><dt>Teléfono</dt><dd>{servicio.cliente?.telefono1 || "—"}</dd></div>
+              <div className="dato"><dt>Teléfono</dt><dd className="dato-tel">
+                <span>{servicio.cliente?.telefono1 || "—"}</span>
+                {(() => {
+                  const dig = String(servicio.cliente?.telefono1 || "").replace(/\D/g, "").slice(-10);
+                  if (dig.length !== 10) return null;
+                  const movil = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+                  const url = movil ? `https://wa.me/52${dig}` : `https://web.whatsapp.com/send?phone=52${dig}`;
+                  return (
+                    <a className="dato-wa" href={url} target="_blank" rel="noopener noreferrer" title="Escribirle por WhatsApp" aria-label="Escribirle por WhatsApp">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.45 15.07L2 22l5.07-1.55A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.18-1.14l-.3-.18-3 .92.95-2.93-.2-.31a8.2 8.2 0 1 1 6.73 3.64Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.78.97-.14.16-.29.18-.53.06a6.7 6.7 0 0 1-3.3-2.88c-.25-.43.25-.4.71-1.32.08-.16.04-.3-.02-.42-.06-.12-.56-1.35-.76-1.85-.2-.48-.4-.42-.56-.43h-.47c-.16 0-.43.06-.65.3-.23.25-.86.84-.86 2.05s.88 2.38 1 2.55c.12.16 1.73 2.64 4.19 3.7 1.55.67 2.16.73 2.94.61.47-.07 1.46-.6 1.66-1.17.2-.58.2-1.07.14-1.18-.06-.1-.23-.16-.47-.28Z" /></svg>
+                    </a>
+                  );
+                })()}
+              </dd></div>
             </dl>
           </div>
         </div>
