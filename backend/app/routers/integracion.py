@@ -222,6 +222,10 @@ def _talleres_del_telefono(db: Session, t10: str) -> list[models.Taller]:
 @router.get("/plataforma/resolver")
 @limiter.limit("600/minute")
 def resolver_taller(request: Request, telefono: str = Query(...), texto: str = Query(""), db: Session = Depends(db_plataforma)):
+    return resolver_logica(db, telefono, texto)
+
+
+def resolver_logica(db: Session, telefono: str, texto: str = ""):
     """Decide con qué taller habla quien escribe al WhatsApp compartido:
       1) si el mensaje trae un código de taller (QR / enlace), se vincula;
       2) si ya estaba vinculado, sigue con ese taller;

@@ -15,6 +15,7 @@ import { useAuth } from "../context/AuthContext";
 import IconoModulo from "../components/IconoModulo";
 import { Icono } from "../components/Icono";
 
+import { Skeleton } from "../components/Skeleton";
 // Catálogo unificado de estatus — mismo catálogo que ETAPAS_SERVICIO en el backend
 const ETIQUETAS_ETAPA = {
   en_proceso: "Recibido",
@@ -138,9 +139,17 @@ export default function Vehiculos() {
   }
 
   // Catálogos (marcas, modelos, colores): una sola vez
-  useEffect(() => {
-    api.get("/vehiculos/catalogos").then((cat) => { setMarcas(cat.marcas); setModelos(cat.modelos); setColores(cat.colores); }).catch(() => {});
-  }, []);
+  // Si falla o llega vacío, se reintenta solo y también al abrir el formulario (antes quedaba vacío hasta salir y volver a entrar)
+  function cargarCatalogos(intento = 0) {
+    api.get("/vehiculos/catalogos")
+      .then((cat) => {
+        setMarcas(cat.marcas || []); setModelos(cat.modelos || []); setColores(cat.colores || []);
+        if (!(cat.marcas || []).length && intento < 2) setTimeout(() => cargarCatalogos(intento + 1), 1200);
+      })
+      .catch(() => { if (intento < 2) setTimeout(() => cargarCatalogos(intento + 1), 1200); });
+  }
+  useEffect(() => { cargarCatalogos(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  useEffect(() => { if (editing && !marcas.length) cargarCatalogos(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [editing]);
 
   useEffect(() => { cargarResumen(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [idCliente]);
 
@@ -281,7 +290,7 @@ export default function Vehiculos() {
         </div>
         <FiltrosVehiculos resumen={resumen} marcas={marcas} modelos={modelos} colores={colores} filtros={filtros} setFiltros={setFiltros} mostrados={visibles.length} total={total} />
         {loading ? (
-          <div className="loading-text">Cargando…</div>
+          <Skeleton filas={6} />
         ) : vista === "clientes" ? (
           <div className="ordenes-lista">
             {visibles.length === 0 && <div className="empty-state">{(resumen?.total ?? total) ? "Ningún vehículo coincide con los filtros." : "No hay vehículos registrados todavía."}</div>}
