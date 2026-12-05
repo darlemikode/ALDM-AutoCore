@@ -25,9 +25,14 @@ export default function ConfiguracionInicio() {
   const tieneMod = (m) => !estadoSuscripcion?.modulos || estadoSuscripcion.modulos.includes(m);
   const refAyuda = useRef(null);
 
-  // «?» lleva aquí: se baja directo a la Ayuda
+  const [ayudaAbierta, setAyudaAbierta] = useState(location.hash === "#ayuda");
+  const [abiertos, setAbiertos] = useState(() => new Set());
+  const alternarModulo = (m) => setAbiertos((prev) => { const n = new Set(prev); if (n.has(m)) n.delete(m); else n.add(m); return n; });
+
+  // «?» lleva aquí: se abre directo la pestaña Ayuda
   useEffect(() => {
     if (location.hash !== "#ayuda") return undefined;
+    setAyudaAbierta(true);
     const t = setTimeout(() => refAyuda.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
     return () => clearTimeout(t);
   }, [location.hash, location.key]);
@@ -123,6 +128,24 @@ export default function ConfiguracionInicio() {
     onChange: (v) => omitirAviso(clave, !v),
   }));
 
+  const totalAyuda = ayuda.reduce((n, m) => n + m.tutoriales.length, 0);
+
+  const filaToggle = (item, acc) => (
+    <button
+      type="button" key={item.clave} role="switch" aria-checked={item.activo}
+      className="cfg2-fila cfg2-fila-toggle" style={acc}
+      onClick={() => item.onChange(!item.activo)}
+      title={AVISOS[item.clave] ? "Desmarcado = no se vuelve a preguntar" : undefined}
+    >
+      <span className="cfg2-icono"><IconoAuto valor={item.icono} size={18} /></span>
+      <span className="cfg2-info">
+        <span className="cfg2-nombre">{item.label}</span>
+        <span className="cfg2-desc">{item.descripcion}</span>
+      </span>
+      <span className={`cfg-inicio-switch ${item.activo ? "on" : ""}`} aria-hidden="true"><span /></span>
+    </button>
+  );
+
   return (
     <>
       <div className="page-header">
@@ -132,119 +155,86 @@ export default function ConfiguracionInicio() {
         </div>
       </div>
 
-      <div className="cat-grid-inicio">
+      <div className="cfg3">
         {GRUPOS.map((g) => (
-          <div key={g.grupo} className="cat-grupo">
-            <div className="cat-grupo-titulo">{g.grupo}</div>
-            <div className="cfg-inicio-grid">
-              {g.items.map((item) => {
-                indiceGlobal += 1;
-                return (
-                  <button
-                    type="button"
-                    key={item.to}
-                    className="cfg-inicio-card"
-                    style={acentoDe(indiceGlobal)}
-                    onClick={() => navigate(item.to)}
-                  >
-                    <span className="cfg-inicio-icono"><IconoAuto valor={item.icono} size={18} /></span>
-                    <span className="cfg-inicio-info">
-                      <span className="cfg-inicio-nombre">{item.label}</span>
-                      <span className="cfg-inicio-desc">{item.descripcion}</span>
-                    </span>
-                    <span className="cfg-inicio-flecha">→</span>
-                  </button>
-                );
-              })}
+          <details key={g.grupo} className="cfg3-seccion" open>
+            <summary className="cfg3-titulo"><span>{g.grupo}</span><span className="cfg3-chevron" aria-hidden="true">▾</span></summary>
+            <div className="cfg2-panel">
+              <div className="cfg2-filas">
+                {g.items.map((item) => {
+                  indiceGlobal += 1;
+                  return (
+                    <button type="button" key={item.to} className="cfg2-fila" style={acentoDe(indiceGlobal)} onClick={() => navigate(item.to)}>
+                      <span className="cfg2-icono"><IconoAuto valor={item.icono} size={18} /></span>
+                      <span className="cfg2-info">
+                        <span className="cfg2-nombre">{item.label}</span>
+                        <span className="cfg2-desc">{item.descripcion}</span>
+                      </span>
+                      <span className="cfg2-flecha" aria-hidden="true">›</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          </details>
         ))}
 
-        <section className="cat-grupo ayuda-seccion" id="ayuda" ref={refAyuda} aria-labelledby="ayuda-titulo">
-          <div className="cat-grupo-titulo" id="ayuda-titulo">Ayuda</div>
-          <p className="ayuda-intro">Recorridos con globos de texto que te muestran, paso a paso, cómo se usa cada módulo.</p>
-          <div className="ayuda-panel">
-          <div className="ayuda-grid">
-            {ayuda.map((m) => {
-              const listos = m.tutoriales.filter((t) => t.pasos).length;
-              return (
-                <div key={m.modulo} className="ayuda-modulo">
-                  <div className="ayuda-modulo-cabeza">
-                    <span className="ayuda-modulo-icono"><IconoAuto valor={m.icono} size={18} /></span>
-                    <span className="ayuda-modulo-nombre">{m.modulo}</span>
-                    <span className="ayuda-modulo-cuenta">{listos} de {m.tutoriales.length} listos</span>
-                  </div>
-                  <ul className="ayuda-lista">
-                    {m.tutoriales.map((t) => (
-                      <li key={t.clave} className={"ayuda-item" + (t.pasos ? "" : " ayuda-item-pronto")}>
-                        <div className="ayuda-item-info">
-                          <span className="ayuda-item-titulo">{t.titulo}{vistos.has(t.clave) && t.pasos ? <span className="ayuda-visto"> · Visto ✓</span> : null}</span>
-                          <span className="ayuda-item-desc">{t.desc}</span>
-                        </div>
-                        {t.pasos
-                          ? <button type="button" className="btn btn-primary ayuda-ver" onClick={() => abrirTutorial(t.clave)}>Ver</button>
-                          : <span className="ayuda-pronto">Próximamente</span>}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
+        <details className="cfg3-seccion" open>
+          <summary className="cfg3-titulo"><span>Preferencias</span><span className="cfg3-chevron" aria-hidden="true">▾</span></summary>
+          <div className="cfg2-panel">
+            <div className="cfg2-filas">{apariencia.map((item) => filaToggle(item, { "--acc": "var(--teal-600)", "--acc-soft": "var(--teal-100)" }))}</div>
           </div>
-          </div>
-        </section>
+          {avisos.length > 0 && (
+            <details className="cfg3-plegable">
+              <summary><span>Avisos de confirmación</span><span className="cfg3-chevron" aria-hidden="true">▾</span></summary>
+              <div className="cfg2-filas">{avisos.map((item) => filaToggle(item, { "--acc": "var(--warn-600)", "--acc-soft": "var(--warn-100)" }))}</div>
+            </details>
+          )}
+        </details>
 
-        <div className="cat-grupo">
-          <div className="cat-grupo-titulo">Apariencia</div>
-          <div className="cfg-inicio-grid">
-            {apariencia.map((item) => (
-              <button
-                type="button"
-                key={item.clave}
-                className={`cfg-inicio-card cfg-inicio-toggle ${item.activo ? "activa" : ""}`}
-                style={{ "--acc": "var(--teal-600)", "--acc-soft": "var(--teal-100)" }}
-                onClick={() => item.onChange(!item.activo)}
-              >
-                <span className="cfg-inicio-icono"><IconoAuto valor={item.icono} size={18} /></span>
-                <span className="cfg-inicio-info">
-                  <span className="cfg-inicio-nombre">{item.label}</span>
-                  <span className="cfg-inicio-desc">{item.descripcion}</span>
-                </span>
-                <span className={`cfg-inicio-switch ${item.activo ? "on" : ""}`} aria-hidden="true"><span /></span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="cat-grupo">
-          <div className="cat-grupo-titulo">Atajos de teclado</div>
-          <ListaAtajos />
-        </div>
-
-        {avisos.length > 0 && (
-          <div className="cat-grupo">
-            <div className="cat-grupo-titulo">Avisos de confirmación</div>
-            <div className="cfg-inicio-grid">
-              {avisos.map((item) => (
-                <button
-                  type="button"
-                  key={item.clave}
-                  className={`cfg-inicio-card cfg-inicio-toggle ${item.activo ? "activa" : ""}`}
-                  style={{ "--acc": "var(--warn-600)", "--acc-soft": "var(--warn-100)" }}
-                  onClick={() => item.onChange(!item.activo)}
-                  title="Desmarcado = no se vuelve a preguntar"
-                >
-                  <span className="cfg-inicio-icono"><IconoAuto valor={item.icono} size={18} /></span>
-                  <span className="cfg-inicio-info">
-                    <span className="cfg-inicio-nombre">{item.label}</span>
-                    <span className="cfg-inicio-desc">{item.descripcion}</span>
-                  </span>
-                  <span className={`cfg-inicio-switch ${item.activo ? "on" : ""}`} aria-hidden="true"><span /></span>
-                </button>
-              ))}
+        <details className="cfg3-seccion" id="ayuda" ref={refAyuda} open>
+          <summary className="cfg3-titulo"><span>Ayuda</span><span className="cfg3-chevron" aria-hidden="true">▾</span></summary>
+          <details className="cfg3-plegable" open={ayudaAbierta} onToggle={(e) => setAyudaAbierta(e.currentTarget.open)}>
+            <summary><span>Tutoriales paso a paso <small>{totalAyuda}</small></span><span className="cfg3-chevron" aria-hidden="true">▾</span></summary>
+            <div className="cfg2-ayuda">
+              <div className="cfg2-acordeon">
+                {ayuda.map((m) => {
+                  const listos = m.tutoriales.filter((t) => t.pasos).length;
+                  const abierto = abiertos.has(m.modulo);
+                  return (
+                    <div key={m.modulo} className={`cfg2-modulo${abierto ? " abierto" : ""}`}>
+                      <button type="button" className="cfg2-modulo-cabeza" aria-expanded={abierto} onClick={() => alternarModulo(m.modulo)}>
+                        <span className="cfg2-icono"><IconoAuto valor={m.icono} size={18} /></span>
+                        <span className="cfg2-nombre">{m.modulo}</span>
+                        <span className="cfg2-cuenta">{listos} de {m.tutoriales.length} listos</span>
+                        <span className="cfg2-chevron" aria-hidden="true">▾</span>
+                      </button>
+                      {abierto && (
+                        <ul className="cfg2-tutoriales">
+                          {m.tutoriales.map((t) => (
+                            <li key={t.clave} className={"cfg2-tutorial" + (t.pasos ? "" : " pronto")}>
+                              <div className="cfg2-info">
+                                <span className="cfg2-nombre">{t.titulo}{vistos.has(t.clave) && t.pasos ? <span className="cfg2-visto"> · Visto ✓</span> : null}</span>
+                                <span className="cfg2-desc">{t.desc}</span>
+                              </div>
+                              {t.pasos
+                                ? <button type="button" className="btn btn-secondary btn-sm" onClick={() => abrirTutorial(t.clave)}>Ver</button>
+                                : <span className="cfg2-pronto">Próximamente</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          </details>
+          <details className="cfg3-plegable">
+            <summary><span>Atajos de teclado</span><span className="cfg3-chevron" aria-hidden="true">▾</span></summary>
+            <div className="cfg2-atajos"><ListaAtajos /></div>
+          </details>
+        </details>
       </div>
     </>
   );

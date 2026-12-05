@@ -660,6 +660,7 @@ class Servicio(TenantMixin, Base):
     id_vehiculo = Column(Integer, ForeignKey("vehiculos.id_vehiculo"), nullable=True)
     nombre_servicio = Column(String(150), nullable=False)  # descripción del servicio
     km_llegada = Column(String(20), nullable=True)
+    km_salida = Column(String(20), nullable=True)
     km_proximo_servicio = Column(String(20), nullable=True)
     fecha_entrada_servicio = Column(DateTime, default=datetime.utcnow)
     fecha_salida_servicio = Column(DateTime, nullable=True)
@@ -1179,6 +1180,7 @@ class Modulo(Base):
     descripcion = Column(String(255), nullable=True)
     icono = Column(String(10), nullable=True)
     orden = Column(Integer, default=0)
+    precio_mensual = Column(Float, nullable=True)  # precio como módulo adicional (+ IVA/mes); None = no se vende por separado
 
 
 class Paquete(Base):
@@ -1329,7 +1331,7 @@ class PagoSuscripcion(Base):
 
 class ConsumoMensual(TenantMixin, Base):
     """Contador de uso del mes de cada taller para los módulos con tope
-    (Asistente IA, Agente WhatsApp, facturación CFDI) del plan Full Garage.
+    (Asistente IA, Agente WhatsApp, facturación CFDI) de los módulos adicionales de IA, WhatsApp y CFDI.
     Una fila por taller y mes (`anio_mes` = "2026-10"); se crea al primer
     uso del mes. El excedente sobre el tope se cobra aparte — ver
     `consumo.py` para los topes, precios y el cálculo."""

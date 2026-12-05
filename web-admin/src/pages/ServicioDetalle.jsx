@@ -277,7 +277,7 @@ export default function ServicioDetalle() {
   async function guardarCampoVehiculo(cambios) {
     const veh = servicio.vehiculo;
     const clavesVeh = ["id_marca_vehiculo", "id_modelo_vehiculo", "id_color", "placas_vehiculo", "numserie_vehiculo"];
-    const clavesOrden = ["km_llegada", "km_proximo_servicio"];
+    const clavesOrden = ["km_llegada", "km_salida", "km_proximo_servicio"];
     try {
       if (clavesVeh.some((k) => k in cambios)) {
         await api.put(`/vehiculos/${veh.id_vehiculo}`, {
@@ -1074,6 +1074,17 @@ export default function ServicioDetalle() {
               onChange={(v) => cambiarFecha("fecha_salida_servicio", v)} />
             {!servicio.fecha_salida_servicio && <small>Sin capturar: la nota usa la fecha en que se genera.</small>}
           </label>
+          {[["km_llegada", "Km de entrada"], ["km_salida", "Km de salida"]].map(([campo, etiqueta]) => (
+            <label key={campo} className="orden-fecha orden-km">
+              <span>{etiqueta}</span>
+              <input
+                className="orden-km-input" inputMode="numeric" placeholder="Ej. 85000" key={`${campo}-${servicio[campo] ?? ""}`} defaultValue={servicio[campo] ?? ""}
+                disabled={!(abierta && hasPermission("servicios.editar"))}
+                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                onBlur={(e) => { const v = e.target.value.replace(/[^\d]/g, ""); if (v !== String(servicio[campo] ?? "")) guardarCampoVehiculo({ [campo]: v }); }}
+              />
+            </label>
+          ))}
           <button type="button" className={`orden-hero-expandir orden-hero-taller${fichaTab === "taller" ? " abierto" : ""}`} aria-expanded={fichaTab === "taller"} onClick={() => setFichaTab((t) => (t === "taller" ? null : "taller"))}>
             <IconoAuto valor="🏢" size={15} /><span>{fichaTab === "taller" ? "Ocultar datos del taller" : "Datos del taller"}</span><span className="orden-hero-flecha">▾</span>
           </button>

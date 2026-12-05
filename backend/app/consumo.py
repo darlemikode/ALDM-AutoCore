@@ -1,10 +1,10 @@
 """
-Topes de uso y excedente del plan Full Garage (Asistente IA, Agente
+Topes de uso y excedente de los módulos con IA y CFDI (Asistente IA, Agente
 WhatsApp, facturación CFDI). Solo aplica a talleres cuyo paquete incluye
 esos módulos (ver seed.PAQUETES_BASE); un taller sin el módulo no se
 registra ni se cobra aquí.
 
-Topes incluidos por mes: 60 consultas de IA, 80 facturas CFDI y 150
+Topes incluidos por mes: 40 consultas de IA, 80 facturas CFDI y 150
 interacciones del Agente WhatsApp. Excedente: $6 por consulta/interacción
 (IA o WhatsApp) y $3 por factura CFDI adicional — documentado en
 claude/paquetes_precios_oct2026.md.
@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from . import models
 from .tenancy import taller_actual
 
-TOPES = {"ia": 60, "cfdi": 80, "wp": 150}
+TOPES = {"ia": 40, "cfdi": 80, "wp": 150}
 PRECIO_EXCEDENTE = {"ia": 6.0, "wp": 6.0, "cfdi": 3.0}
 CAMPO = {"ia": "consultas_ia", "cfdi": "facturas_cfdi", "wp": "interacciones_wp"}
 

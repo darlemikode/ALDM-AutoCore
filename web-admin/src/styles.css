@@ -5644,3 +5644,165 @@ table { border-spacing: 0 10px; }
 .dato-wa:hover { transform: scale(1.08); filter: brightness(1.08); }
 
 .orden-hero-meta { overflow-wrap: anywhere; }
+
+
+/* ---- Configuración: pestañas, paneles con filas y ayuda en acordeón ---- */
+.cfg2-tabs { display: flex; gap: 4px; margin: 4px 0 22px; border-bottom: 1px solid var(--contorno); overflow-x: auto; }
+.cfg2-tab {
+  position: relative; padding: 12px 18px; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink-500);
+  background: none; border: 0; cursor: pointer; white-space: nowrap; transition: color .15s;
+}
+.cfg2-tab:hover { color: var(--ink-900); }
+.cfg2-tab.activa { color: var(--red-600); }
+.cfg2-tab.activa::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--red-600); }
+
+.cfg2-paneles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; align-items: start; max-width: 1200px; }
+.cfg2-panel { background: var(--paper-100); border: 1px solid var(--contorno); border-radius: 16px; overflow: hidden; }
+.cfg2-panel-ancho { grid-column: 1 / -1; }
+.cfg2-panel-titulo { margin: 0; padding: 14px 20px; font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-500); border-bottom: 1px solid var(--contorno); }
+.cfg2-filas { display: flex; flex-direction: column; }
+.cfg2-fila {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 20px; font: inherit; text-align: left; color: inherit;
+  background: transparent; border: 0; border-top: 1px solid var(--contorno); cursor: pointer; transition: background .15s;
+}
+.cfg2-fila:first-child { border-top: 0; }
+.cfg2-fila:hover { background: color-mix(in srgb, var(--ink-500) 7%, transparent); }
+.cfg2-icono { flex: none; width: 38px; height: 38px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: var(--acc-soft, color-mix(in srgb, var(--red-600) 14%, transparent)); color: var(--acc, var(--red-600)); }
+.cfg2-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cfg2-nombre { font-size: 15px; font-weight: 700; color: var(--ink-900); }
+.cfg2-desc { font-size: 13px; line-height: 1.4; color: var(--ink-500); }
+.cfg2-flecha { flex: none; font-size: 24px; line-height: 1; color: var(--ink-500); transition: transform .15s, color .15s; }
+.cfg2-fila:hover .cfg2-flecha { color: var(--acc, var(--red-600)); transform: translateX(3px); }
+.cfg2-fila-toggle .cfg-inicio-switch { flex: none; }
+.cfg2-atajos { padding: 14px 20px 18px; }
+
+.cfg2-ayuda { max-width: 900px; }
+.cfg2-ayuda-intro { margin: 0 0 14px; font-size: 14px; color: var(--ink-500); }
+.cfg2-ayuda-intro span { margin-left: 6px; font-weight: 700; color: var(--ink-900); }
+.cfg2-acordeon { display: flex; flex-direction: column; gap: 10px; }
+.cfg2-modulo { background: var(--paper-100); border: 1px solid var(--contorno); border-radius: 14px; overflow: hidden; }
+.cfg2-modulo.abierto { border-color: color-mix(in srgb, var(--red-600) 45%, var(--contorno)); }
+.cfg2-modulo-cabeza { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 18px; font: inherit; text-align: left; color: inherit; background: transparent; border: 0; cursor: pointer; }
+.cfg2-modulo-cabeza:hover { background: color-mix(in srgb, var(--ink-500) 7%, transparent); }
+.cfg2-modulo-cabeza .cfg2-nombre { flex: 1; font-size: 16px; }
+.cfg2-cuenta { font-size: 12.5px; font-weight: 600; color: var(--ink-500); white-space: nowrap; }
+.cfg2-chevron { font-size: 13px; color: var(--ink-500); transition: transform .2s; }
+.cfg2-modulo.abierto .cfg2-chevron { transform: rotate(180deg); }
+.cfg2-tutoriales { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--contorno); }
+.cfg2-tutorial { display: flex; align-items: center; gap: 14px; padding: 12px 18px 12px 70px; border-top: 1px solid var(--contorno); }
+.cfg2-tutorial:first-child { border-top: 0; }
+.cfg2-tutorial.pronto { opacity: .6; }
+.cfg2-visto { font-size: 12px; font-weight: 700; color: var(--red-600); }
+.cfg2-pronto { font-size: 12px; font-weight: 700; color: var(--ink-500); }
+@media (max-width: 560px) { .cfg2-tutorial { padding-left: 18px; } .cfg2-cuenta { display: none; } .cfg2-fila { padding: 12px 14px; } }
+
+
+/* ---- Configuración v3: navegación lateral + buscador + una sección a la vez ---- */
+.cfg2-buscar { display: flex; align-items: center; gap: 8px; min-width: 260px; max-width: 100%; padding: 0 14px; height: 42px; border-radius: 12px; background: var(--paper-100); border: 1px solid var(--contorno); }
+.cfg2-buscar:focus-within { border-color: var(--red-600); }
+.cfg2-buscar input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink-900); font: inherit; font-size: 14.5px; padding: 0; min-height: 0; box-shadow: none; }
+.cfg2-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; align-items: start; max-width: 1200px; }
+.cfg2-nav { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 18px; padding: 14px; background: var(--paper-100); border: 1px solid var(--contorno); border-radius: 16px; }
+.cfg2-nav-titulo { padding: 0 10px 6px; font-size: 11px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-500); }
+.cfg2-nav-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-700, var(--ink-900)); font: inherit; font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer; transition: background .15s, color .15s; }
+.cfg2-nav-item span { flex: 1; }
+.cfg2-nav-item small { font-size: 11.5px; font-weight: 700; color: var(--ink-500); }
+.cfg2-nav-item:hover { background: color-mix(in srgb, var(--ink-500) 9%, transparent); }
+.cfg2-nav-item.activa { background: color-mix(in srgb, var(--red-600) 16%, transparent); color: var(--red-600); }
+.cfg2-nav-item.activa small { color: var(--red-600); }
+.cfg2-contenido { min-width: 0; background: var(--paper-100); border: 1px solid var(--contorno); border-radius: 16px; overflow: hidden; }
+.cfg2-contenido-titulo { margin: 0; padding: 18px 22px; font-size: 20px; font-weight: 800; border-bottom: 1px solid var(--contorno); }
+.cfg2-contenido-titulo small { margin-left: 8px; font-size: 13px; font-weight: 700; color: var(--ink-500); }
+.cfg2-contenido .cfg2-fila { padding: 16px 22px; }
+.cfg2-contenido .cfg2-ayuda { padding: 18px 22px 22px; max-width: none; }
+.cfg2-contenido .cfg2-modulo { background: transparent; }
+.cfg2-vacio { padding: 36px 22px; text-align: center; color: var(--ink-500); }
+.cfg2-resultado { position: relative; border-top: 1px solid var(--contorno); }
+.cfg2-resultado:first-child { border-top: 0; }
+.cfg2-resultado .cfg2-fila { border-top: 0; }
+.cfg2-etiqueta-seccion { position: absolute; top: 10px; right: 46px; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-500); pointer-events: none; }
+@media (max-width: 860px) {
+  .cfg2-layout { grid-template-columns: 1fr; }
+  .cfg2-nav { position: static; flex-direction: row; gap: 6px; overflow-x: auto; padding: 8px; }
+  .cfg2-nav-grupo { display: flex; gap: 4px; }
+  .cfg2-nav-titulo, .cfg2-nav-item small { display: none; }
+  .cfg2-nav-item { white-space: nowrap; width: auto; }
+  .cfg2-buscar { width: 100%; }
+  .cfg2-etiqueta-seccion { display: none; }
+}
+
+
+/* ---- Configuración v4: una sola columna, simple ---- */
+.cfg3 { display: flex; flex-direction: column; gap: 28px; max-width: 760px; }
+.cfg3-titulo { margin: 0 0 10px; padding: 0 4px; font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-500); }
+.cfg3 .cfg2-panel { border-radius: 14px; }
+.cfg3 .cfg2-fila { padding: 15px 20px; }
+.cfg3-plegable { margin-top: 10px; background: var(--paper-100); border: 1px solid var(--contorno); border-radius: 14px; overflow: hidden; }
+.cfg3-plegable:first-of-type { margin-top: 0; }
+.cfg3-plegable > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 20px; font-size: 15px; font-weight: 700; cursor: pointer; list-style: none; }
+.cfg3-plegable > summary::-webkit-details-marker { display: none; }
+.cfg3-plegable > summary:hover { background: color-mix(in srgb, var(--ink-500) 7%, transparent); }
+.cfg3-plegable > summary small { margin-left: 6px; font-size: 12.5px; font-weight: 700; color: var(--ink-500); }
+.cfg3-chevron { font-size: 13px; color: var(--ink-500); transition: transform .2s; }
+.cfg3-plegable[open] > summary { border-bottom: 1px solid var(--contorno); }
+.cfg3-plegable[open] .cfg3-chevron { transform: rotate(180deg); }
+.cfg3-plegable .cfg2-ayuda { padding: 14px; max-width: none; }
+.cfg3-plegable .cfg2-modulo { background: transparent; }
+.cfg3-plegable .cfg2-atajos { padding: 14px 20px 18px; }
+
+
+/* Configuración v5: secciones que se despliegan hacia abajo, siempre a todo el ancho */
+.cfg3 { max-width: none; width: 100%; }
+.cfg3-seccion { width: 100%; }
+.cfg3-seccion > summary.cfg3-titulo {
+  display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; padding: 6px 4px; cursor: pointer; list-style: none; user-select: none;
+}
+.cfg3-seccion > summary.cfg3-titulo::-webkit-details-marker { display: none; }
+.cfg3-seccion > summary.cfg3-titulo:hover { color: var(--ink-900); }
+.cfg3-seccion > summary .cfg3-chevron { font-size: 13px; transition: transform .2s; }
+.cfg3-seccion:not([open]) > summary .cfg3-chevron { transform: rotate(-90deg); }
+.cfg3-seccion:not([open]) > summary.cfg3-titulo { margin-bottom: 0; }
+.cfg3-seccion[open] > .cfg2-panel, .cfg3-seccion[open] > .cfg3-plegable { animation: ficha-entra .18s ease-out; }
+.cfg3 .cfg2-panel, .cfg3-plegable { width: 100%; }
+
+
+/* Configuración v6: ancho cómodo (la flecha y el interruptor ya no quedan lejos) y fila completa clicable */
+.cfg3 { max-width: 920px; }
+.cfg3 .cfg2-fila { position: relative; width: 100%; }
+.cfg3 .cfg2-fila::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--acc, var(--red-600)); opacity: 0; transition: opacity .15s; }
+.cfg3 .cfg2-fila:hover { background: color-mix(in srgb, var(--acc, var(--red-600)) 10%, transparent); }
+.cfg3 .cfg2-fila:hover::before { opacity: 1; }
+.cfg3 .cfg2-fila:focus-visible { outline: 2px solid var(--acc, var(--red-600)); outline-offset: -2px; }
+.cfg3 .cfg2-fila-toggle:hover::before { opacity: 0; }
+
+
+/* Configuración v7: cada opción se despliega hacia abajo (acordeón, una a la vez) */
+.cfg3 .cfg2-item { border-top: 1px solid var(--contorno); }
+.cfg3 .cfg2-item:first-child { border-top: 0; }
+.cfg3 .cfg2-item > .cfg2-fila { border-top: 0; }
+.cfg2-flecha-abajo { font-size: 14px !important; transition: transform .2s; }
+.cfg3 .cfg2-fila:hover .cfg2-flecha-abajo { transform: none; }
+.cfg2-item.abierta .cfg2-flecha-abajo { transform: rotate(180deg) !important; color: var(--acc, var(--red-600)); }
+.cfg2-item.abierta > .cfg2-fila { background: color-mix(in srgb, var(--acc, var(--red-600)) 8%, transparent); }
+.cfg2-item.abierta > .cfg2-fila::before { opacity: 1; }
+.cfg2-detalle { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 4px 20px 18px 72px; animation: ficha-entra .18s ease-out; }
+.cfg2-detalle p { margin: 0; flex: 1 1 320px; font-size: 14px; line-height: 1.5; color: var(--ink-600, var(--ink-500)); }
+@media (max-width: 560px) { .cfg2-detalle { padding-left: 20px; } }
+
+
+/* Configuración v8: un clic en la fila abre la pantalla; la fila se aprovecha completa (nombre | descripción | flecha) */
+.cfg3 { max-width: none; width: 100%; }
+.cfg3 .cfg2-fila { gap: 18px; padding: 16px 24px; }
+.cfg3 .cfg2-info { flex-direction: row; align-items: center; gap: 24px; }
+.cfg3 .cfg2-info .cfg2-nombre { flex: 0 0 clamp(170px, 24%, 280px); }
+.cfg3 .cfg2-info .cfg2-desc { flex: 1; min-width: 0; font-size: 14px; }
+.cfg3 .cfg2-flecha { margin-left: auto; }
+@media (max-width: 760px) {
+  .cfg3 .cfg2-info { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .cfg3 .cfg2-info .cfg2-nombre { flex: none; }
+}
+
+
+/* Km de entrada / salida a la mano, junto a las fechas */
+.orden-hero-fechas .orden-km { flex: 0 1 150px; min-width: 120px; }
+.orden-km-input { min-height: 38px; font-size: 14.5px; font-weight: 700; padding: 0 12px; border-radius: 10px; width: 100%; }
