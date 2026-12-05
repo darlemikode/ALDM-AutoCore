@@ -314,6 +314,14 @@ struct PestanaDev: View {
                             log: { servicios.abrirLog("web.log") },
                             abrir: { servicios.abrirURL("http://localhost:5173") },
                             reiniciar: { servicios.reiniciarWeb(config: monitor.config) })
+            Divider()
+            FilaInterruptor(simbolo: "safari", titulo: "Sitio web", puerto: 8080,
+                            corriendo: servicios.sitioCorriendo, iniciando: servicios.iniciando(8080),
+                            iniciar: { servicios.iniciarSitio(config: monitor.config) },
+                            detener: { servicios.detenerSitio() },
+                            log: { servicios.abrirLog("sitio.log") },
+                            abrir: { servicios.abrirURL("http://localhost:8080") },
+                            reiniciar: { servicios.reiniciarSitio(config: monitor.config) })
         }
         ModuloApps(produccion: false)
     }

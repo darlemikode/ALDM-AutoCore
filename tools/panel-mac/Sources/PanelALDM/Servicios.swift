@@ -7,6 +7,7 @@ final class Servicios: ObservableObject {
     @Published var apiCorriendo = false
     @Published var webCorriendo = false
     @Published var qaCorriendo = false
+    @Published var sitioCorriendo = false
     @Published var mensaje: String = ""
     private var inicios: [Int: Date] = [:]   // puerto -> momento en que se pidió iniciar
     private var vigia: Task<Void, Never>?
@@ -24,13 +25,14 @@ final class Servicios: ObservableObject {
 
     /// Revisa de una vez los tres puertos; devuelve los que están escuchando.
     private func revisarPuertos() async {
-        let (_, salida) = await Azure.shell("for p in 8000 5173 8001; do lsof -nP -iTCP:$p -sTCP:LISTEN -t >/dev/null 2>&1 && echo $p; done")
+        let (_, salida) = await Azure.shell("for p in 8000 5173 8001 8080; do lsof -nP -iTCP:$p -sTCP:LISTEN -t >/dev/null 2>&1 && echo $p; done")
         let arriba = Set(salida.split(whereSeparator: { $0.isNewline }).compactMap { Int($0) })
         apiCorriendo = arriba.contains(8000)
         webCorriendo = arriba.contains(5173)
         qaCorriendo = arriba.contains(8001)
+        sitioCorriendo = arriba.contains(8080)
         for (puerto, fecha) in inicios {
-            let arriba = puerto == 8000 ? apiCorriendo : (puerto == 5173 ? webCorriendo : qaCorriendo)
+            let arriba = puerto == 8000 ? apiCorriendo : (puerto == 5173 ? webCorriendo : (puerto == 8080 ? sitioCorriendo : qaCorriendo))
             if arriba || Date().timeIntervalSince(fecha) > 25 { inicios[puerto] = nil }
         }
     }
@@ -116,6 +118,24 @@ final class Servicios: ObservableObject {
     func reiniciarWeb(config: Configuracion) {
         mensaje = "Reiniciando web…"
         Task { await matar(5173); iniciarWeb(config: config) }
+    }
+
+    // MARK: Sitio web de marketing (:8080, HTML estático)
+
+    func iniciarSitio(config: Configuracion) {
+        guard FileManager.default.fileExists(atPath: config.repo + "/sitio-web/index.html") else {
+            mensaje = "No existe sitio-web/index.html."
+            return
+        }
+        lanzar("cd '\(config.repo)/sitio-web' && exec python3 -m http.server 8080 --bind 127.0.0.1", log: "sitio.log", puerto: 8080)
+        mensaje = "Iniciando sitio web…"
+    }
+
+    func detenerSitio() { detener(8080); mensaje = "Sitio web detenido." }
+
+    func reiniciarSitio(config: Configuracion) {
+        mensaje = "Reiniciando sitio web…"
+        Task { await matar(8080); iniciarSitio(config: config) }
     }
 
     // MARK: QA (:8001 sobre una copia de la base local; nunca toca la base de desarrollo ni producción)
