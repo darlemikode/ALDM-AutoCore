@@ -64,6 +64,15 @@ export default function AvisosLegales() {
           El tratamiento de estos datos se rige por el Aviso de Privacidad de ALDM AutoCore.
         </p>
 
+        <h3>7. Información que capturas en el sistema</h3>
+        <p>
+          Los datos de tus clientes, vehículos, empleados, proveedores, órdenes, cotizaciones, precios, facturas y nómina los captura y decide tu taller.
+          <b>Tu taller es el responsable de esa información</b>: de que sea veraz y lícita, de contar con tu propio aviso de privacidad y el consentimiento de tus clientes
+          (incluido el envío de mensajes por WhatsApp o del enlace de seguimiento), y de atender sus solicitudes ARCO.
+          ALDM AutoCore solo la almacena y procesa por tu cuenta para prestarte el Servicio, no la revisa ni la valida, y no se hace responsable de su contenido ni de su uso.
+          Revisa también los resultados generados con inteligencia artificial antes de usarlos o compartirlos.
+        </p>
+
         <p className="avisos-nota">
           Este aviso describe cómo funciona el cálculo en la aplicación y no constituye asesoría legal, fiscal ni contable. Consulta a un profesional para tu caso particular.
         </p>
