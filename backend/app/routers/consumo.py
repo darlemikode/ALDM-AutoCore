@@ -1,5 +1,5 @@
 """
-Consulta de topes de uso del plan Full Garage (Asistente IA, Agente
+Consulta de topes de uso de los módulos de IA y CFDI (Asistente IA, Agente
 WhatsApp, CFDI) y su excedente — ver ../consumo.py.
 """
 from fastapi import APIRouter, Depends

@@ -242,6 +242,14 @@
 
   /* ---------- Precios ---------- */
   .pricing-grid { display: grid; gap: 22px; grid-template-columns: 1fr; align-items: stretch; }
+  .addons { margin: 44px auto 0; max-width: 1000px; text-align: center; }
+  .addons-titulo { font-family: var(--font-display); font-size: 24px; margin: 0 0 6px; }
+  .addons-sub { color: var(--ink-300, #9fb3ba); margin: 0 0 22px; }
+  .addons-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); text-align: left; }
+  .addon { display: grid; gap: 4px; padding: 16px 18px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); }
+  .addon b { font-size: 16px; }
+  .addon-precio { font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--electric-400); }
+  .addon small { color: var(--ink-300, #9fb3ba); font-size: 13px; line-height: 1.4; }
   .plan { background: var(--ink-900); border: 1px solid rgba(255,255,255,0.1); border-radius: 18px; padding: 32px; display: flex; flex-direction: column; position: relative; }
   .plan h3 { font-size: 24px; }
   .plan-desc { margin-top: 8px; font-size: 14px; color: var(--ink-400); }
@@ -324,7 +332,7 @@
     .app-grid .app-col-phone { order: 2; }
     .card-grid { grid-template-columns: repeat(4, 1fr); }
     .screens-grid { grid-template-columns: repeat(2, 1fr); }
-    .pricing-grid { grid-template-columns: repeat(3, 1fr); }
+    .pricing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 860px; margin-inline: auto; }
     .plan.featured { transform: translateY(-12px); }
     .footer-grid { grid-template-columns: 1.6fr 1fr 1fr 1fr; }
   }
@@ -1087,7 +1095,7 @@
     <div class="visor" data-visor>
       <div class="visor-tabs" role="tablist" aria-label="Pantallas del sistema">
         <button type="button" role="tab" class="visor-tab activo" id="tab-visor-ordenes" aria-controls="visor-ordenes" aria-selected="true">Órdenes de servicio</button>
-        <button type="button" role="tab" class="visor-tab" id="tab-visor-costos" aria-controls="visor-costos" aria-selected="false" tabindex="-1">Resumen de costos</button>
+        <button type="button" role="tab" class="visor-tab" id="tab-visor-costos" aria-controls="visor-costos" aria-selected="false" tabindex="-1">Resumen del taller</button>
         <button type="button" role="tab" class="visor-tab" id="tab-visor-refacciones" aria-controls="visor-refacciones" aria-selected="false" tabindex="-1">Catálogo de refacciones</button>
       </div>
       <div class="visor-paneles">
@@ -1099,7 +1107,7 @@
             <span class="mockup-dot" style="background:#34d39999"></span>
             <span class="mockup-url">app.aldmautocore.com</span>
           </div>
-          <img src="capturas/orden-v3-1200.webp" srcset="capturas/orden-v3-1200.webp 1200w, capturas/orden-v3.webp 1422w" sizes="(min-width: 1240px) 1180px, 96vw" width="1422" height="832" alt="Orden de servicio #11 con cliente, vehículo, opciones de la nota y estatus del servicio" loading="lazy" decoding="async" />
+          <img src="capturas/orden-v4-1200.webp" srcset="capturas/orden-v4-1200.webp 1200w, capturas/orden-v4.webp 1422w" sizes="(min-width: 1240px) 1180px, 96vw" width="1422" height="923" alt="Orden de servicio con cliente, vehículo, kilometraje, refacciones, opciones de la nota y estatus del servicio" loading="lazy" decoding="async" />
         </figure>
         <figcaption><b>Órdenes de servicio</b> Cliente, vehículo, responsable, estatus del servicio y opciones de la nota en una sola pantalla.</figcaption>
         </div>
@@ -1111,9 +1119,9 @@
             <span class="mockup-dot" style="background:#34d39999"></span>
             <span class="mockup-url">app.aldmautocore.com</span>
           </div>
-          <img src="capturas/costos-1200.webp" srcset="capturas/costos-1200.webp 1200w, capturas/costos.webp 2320w" sizes="(min-width: 1240px) 1180px, 96vw" width="2320" height="860" alt="Resumen de costos de una orden: subtotal, IVA, total y saldo pendiente" loading="lazy" decoding="async" />
+          <img src="capturas/costos-v2-1200.webp" srcset="capturas/costos-v2-1200.webp 1200w, capturas/costos-v2.webp 2320w" sizes="(min-width: 1240px) 1180px, 96vw" width="2320" height="1500" alt="Panel general: órdenes por mes, dinero cobrado por mes, por cobrar y estado de las órdenes" loading="lazy" decoding="async" />
         </figure>
-        <figcaption><b>Resumen de costos</b> Subtotal, IVA opcional, total y saldo de cada orden.</figcaption>
+        <figcaption><b>Resumen del taller</b> Órdenes por mes, dinero cobrado, saldo por cobrar y estado de cada orden, siempre al día.</figcaption>
         </div>
         <div class="visor-panel" id="visor-refacciones" role="tabpanel" aria-labelledby="tab-visor-refacciones">
         <figure class="shot">
@@ -1177,7 +1185,7 @@
       <div class="plan">
         <h3>Arranque</h3>
         <p class="plan-desc">Para el taller que va empezando a ordenarse.</p>
-        <div class="plan-price"><span class="amount">$699</span><span class="period">MXN / mes + IVA</span></div>
+        <div class="plan-price"><span class="amount">$499</span><span class="period">MXN / mes + IVA</span></div>
         <ul class="plan-features">
           <li><svg class="check-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg> Órdenes de servicio y cotizaciones</li>
           <li><svg class="check-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg> Clientes y vehículos con su historial</li>
@@ -1192,7 +1200,7 @@
         <span class="plan-tag">Más elegido</span>
         <h3>Taller Pro</h3>
         <p class="plan-desc">Para el taller con movimiento diario y personal.</p>
-        <div class="plan-price"><span class="amount">$999</span><span class="period">MXN / mes + IVA</span></div>
+        <div class="plan-price"><span class="amount">$899</span><span class="period">MXN / mes + IVA</span></div>
         <ul class="plan-features">
           <li><svg class="check-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg> Todo lo del plan Arranque</li>
           <li><svg class="check-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg> Inventario y venta en mostrador</li>
@@ -1205,19 +1213,17 @@
         </ul>
         <a href="#demo" class="btn btn-primary">Solicitar demo</a>
       </div>
-      <div class="plan">
-        <h3>Full Garage</h3>
-        <p class="plan-desc">Todo el sistema, para el taller que quiere ir más lejos.</p>
-        <div class="plan-price"><span class="amount">$1,399</span><span class="period">MXN / mes + IVA</span></div>
-        <ul class="plan-features">
-          <li><svg class="check-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg> Todo lo del plan Taller Pro</li>
-          <li><svg class="check-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg> App para tus clientes (seguimiento, chat y promos)</li>
-          <li><svg class="check-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg> Facturación electrónica CFDI 4.0</li>
-          <li><svg class="check-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg> Nómina y recibos de pago</li>
-          <li><svg class="check-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg> Asistente IA y Agente WhatsApp con IA</li>
-          <li><svg class="check-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6L9 17l-5-5"/></svg> Soporte prioritario</li>
-        </ul>
-        <a href="#demo" class="btn btn-outline">Empezar</a>
+    </div>
+
+    <div class="addons">
+      <h3 class="addons-titulo">Agrega solo lo que necesites</h3>
+      <p class="addons-sub">Módulos adicionales para cualquier plan. Pregunta por el precio con ventas.</p>
+      <div class="addons-grid">
+        <div class="addon"><b>Facturación CFDI 4.0</b><small>80 facturas al mes incluidas. Extra: $3 por factura.</small></div>
+        <div class="addon"><b>App para tus clientes</b><small>Seguimiento, chat y promociones en su celular.</small></div>
+        <div class="addon"><b>Nómina</b><small>Sueldos, periodos de pago y recibos.</small></div>
+        <div class="addon"><b>Asistente IA</b><small>40 consultas al mes incluidas. Extra: $6 por consulta.</small></div>
+        <div class="addon"><b>Agente WhatsApp con IA</b><small>150 interacciones al mes incluidas. Extra: $6 por interacción.</small></div>
       </div>
     </div>
     <p style="text-align:center; margin-top:28px; color:var(--ink-300, #9fb3ba)">Órdenes de servicio siempre ilimitadas, en todos los planes. ¿Tienes varias sucursales? Plan <b>Empresa</b> a cotización — <a href="#demo" style="color:inherit; text-decoration:underline">habla con ventas</a>.</p>

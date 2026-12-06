@@ -118,7 +118,7 @@ MODULOS_SISTEMA = [
     ("app_movil", "App para clientes", "App para que los clientes den seguimiento a su vehículo, promociones y citas.", "📱", 13),
     ("facturacion", "Facturación electrónica", "Emisión y cancelación de CFDI 4.0 desde las órdenes de servicio.", "💳", 14),
     ("app_taller", "App móvil del taller", "App para que el dueño y su equipo trabajen las órdenes desde el celular.", "📲", 15),
-    ("asistente_ia", "Asistente IA", "Chat con inteligencia artificial para dudas del día a día del taller. 60 consultas/mes incluidas, excedente con costo adicional.", "🤖", 16),
+    ("asistente_ia", "Asistente IA", "Chat con inteligencia artificial para dudas del día a día del taller. 40 consultas/mes incluidas, excedente con costo adicional.", "🤖", 16),
     ("agente_whatsapp", "Agente WhatsApp (IA)", "Atiende y da seguimiento a clientes por WhatsApp de forma automática con IA. 150 interacciones/mes incluidas, excedente con costo adicional.", "💬", 17),
     ("citas", "Citas y calendario", "Agenda del taller: citas solicitadas por los clientes, calendario por día y generación de la orden desde la cita.", "📅", 18),
     ("promociones", "Promociones", "Ofertas y anuncios que ven tus clientes al abrir su app.", "🏷️", 19),
@@ -152,20 +152,31 @@ MODULOS_HEREDADOS = {
     "servicio_domicilio": "ordenes_servicio",  # los talleres que ya lo usaban lo conservan; se quita por paquete desde Súper admin
 }
 
-# Paquetes base (precios definitivos 13-oct-2026: $699 / $999 / $1,399 al mes
-# + IVA; no se vuelven a subir — ver claude/paquetes_precios_oct2026.md). El
-# súper administrador puede editarlos o crear otros desde su app.
+# Paquetes base (v7, 2-dic-2026): dos planes, $499 y $899 al mes + IVA, y el resto
+# se contrata como MÓDULO ADICIONAL con precio fijo (ver PRECIOS_MODULOS_ADICIONALES y
+# claude/paquetes_precios_oct2026.md). El súper administrador puede editarlos o crear otros.
 PAQUETES_BASE = [
-    ("Arranque", "Para el taller que va empezando: órdenes ilimitadas, cotizaciones, clientes y refacciones.", 699.0,
+    ("Arranque", "Para el taller que va empezando: órdenes y usuarios ilimitados, cotizaciones, clientes, vehículos y refacciones.", 499.0,
      ["ordenes_servicio", "cotizaciones", "clientes_vehiculos", "refacciones",
       "seguimiento_qr", "inspeccion_digital", "chat_ordenes", "notas_recibos"]),
-    ("Taller Pro", "El más contratado: suma inventario y punto de venta, proveedores, herramientas, empleados, roles y permisos, reportes, app móvil del taller y asistente IA.", 999.0,
+    ("Taller Pro", "El más contratado: suma inventario y punto de venta, proveedores, herramientas, empleados, roles y permisos, reportes y app móvil del taller.", 899.0,
      ["ordenes_servicio", "cotizaciones", "clientes_vehiculos", "refacciones", "inventario", "herramientas",
       "proveedores", "catalogos", "empleados", "roles_permisos", "reportes", "app_taller", "asistente_ia",
       "seguimiento_qr", "inspeccion_digital", "chat_ordenes", "notas_recibos", "comisiones", "auditoria", "servicio_domicilio"]),
-    ("Full Garage", "Todo el sistema: nómina, facturación electrónica, app para tus clientes y agente de WhatsApp con IA.", 1399.0,
-     [c for c, *_ in MODULOS_SISTEMA]),
 ]
+# Plan que ya no se vende (conserva sus módulos para los talleres que lo tengan y para pruebas/demos).
+# Se mantiene siempre inactivo: nunca aparece como opción nueva.
+PAQUETES_LEGADO = [
+    ("Full Garage", "Plan anterior (ya no se vende): todos los módulos incluidos.", 1399.0, [c for c, *_ in MODULOS_SISTEMA]),
+]
+# Módulos que se contratan aparte (precio por mes + IVA). El cobro se registra al renovar; ver el doc de precios.
+PRECIOS_MODULOS_ADICIONALES = {
+    "facturacion": 199.0,       # CFDI: 80 facturas/mes incluidas, $3 por factura extra
+    "app_movil": 149.0,         # App para clientes
+    "nomina": 149.0,
+    "asistente_ia": 249.0,      # 40 consultas/mes incluidas, $6 por consulta extra
+    "agente_whatsapp": 349.0,   # 150 interacciones/mes incluidas, $6 por interacción extra
+}
 # Nombres anteriores de cada paquete (para actualizar sin duplicar)
 NOMBRES_ANTERIORES = {
     "Arranque": ["Básico"],
@@ -174,7 +185,7 @@ NOMBRES_ANTERIORES = {
 }
 # Al subir este número, al arrancar se vuelven a aplicar PAQUETES_BASE a los
 # paquetes existentes (nombre, precio, descripción y módulos). Una sola vez por versión.
-VERSION_PAQUETES = 6  # 4: Taller Pro incluye roles y permisos · 5: app móvil del taller desde Taller Pro · 6: precios $699/$999/$1,399, Asistente IA (Taller Pro) y Agente WhatsApp (Full Garage)
+VERSION_PAQUETES = 7  # 4: Taller Pro incluye roles y permisos · 5: app móvil del taller desde Taller Pro · 6: precios $699/$999/$1,399, Asistente IA (Taller Pro) y Agente WhatsApp (Full Garage) · 7: dos planes $499/$899 + módulos adicionales; Full Garage queda como plan legado inactivo
 
 ROLES_BASE = [
     ("Administrador General", "Acceso total al sistema.", PERMISOS_ADMIN_GENERAL),
@@ -655,6 +666,15 @@ def _actualizar_paquetes(db, config, mapa_modulos):
         for fijo in list(paquete.precios):
             db.delete(fijo)
         usados.add(paquete.id_paquete)
+    for nombre, descripcion, precio, claves in PAQUETES_LEGADO:
+        legado = db.query(models.Paquete).filter(models.Paquete.nombre == nombre).first()
+        if not legado:
+            legado = models.Paquete(nombre=nombre, descripcion=descripcion, precio_mensual=precio)
+            db.add(legado)
+            db.flush()
+            legado.modulos = [mapa_modulos[c] for c in claves if c in mapa_modulos]
+        legado.activo = False  # no se vende; los talleres que ya lo tienen lo conservan tal cual
+        usados.add(legado.id_paquete)
     for otro in db.query(models.Paquete).all():
         if otro.id_paquete not in usados and otro.activo:
             otro.activo = False
@@ -690,6 +710,10 @@ def sembrar_globales(db):
             nuevos.append(clave)
     db.commit()
     mapa_modulos = {m.clave: m for m in db.query(models.Modulo).all()}
+    for clave, precio in PRECIOS_MODULOS_ADICIONALES.items():
+        if clave in mapa_modulos and mapa_modulos[clave].precio_mensual is None:
+            mapa_modulos[clave].precio_mensual = precio  # solo si no lo ha cambiado el súper admin
+    db.commit()
     if modulos_existentes:
         for clave in nuevos:
             if clave not in MODULOS_HEREDADOS:
@@ -706,6 +730,11 @@ def sembrar_globales(db):
         for nombre, descripcion, precio, claves_modulo in PAQUETES_BASE:
             db.add(models.Paquete(
                 nombre=nombre, descripcion=descripcion, precio_mensual=precio,
+                modulos=[mapa_modulos[c] for c in claves_modulo if c in mapa_modulos],
+            ))
+        for nombre, descripcion, precio, claves_modulo in PAQUETES_LEGADO:
+            db.add(models.Paquete(
+                nombre=nombre, descripcion=descripcion, precio_mensual=precio, activo=False,
                 modulos=[mapa_modulos[c] for c in claves_modulo if c in mapa_modulos],
             ))
         db.commit()

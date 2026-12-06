@@ -352,7 +352,7 @@ def emitir(payload: schemas.FacturaIn, db: Session = Depends(get_db), user=Depen
     db.add(factura)
     config.folio_siguiente = folio + 1
     db.flush()
-    registrar_consumo(db, "cfdi")  # cuenta para el tope mensual de CFDI (plan Full Garage)
+    registrar_consumo(db, "cfdi")  # cuenta para el tope mensual de CFDI (módulo de facturación)
 
     base = f"{serie}{folio}_{(resultado['uuid'] or factura.id_factura)}"
     factura.ruta_xml = _guardar_archivo(f"{base}.xml", resultado["xml"])
