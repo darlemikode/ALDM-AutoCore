@@ -172,8 +172,8 @@ export const T = {
     C("Activar o desactivar", "Toca una promoción para activarla o desactivarla manualmente sin borrarla."),
   ],
   integraciones: () => [
-    S(ENC, "Integraciones", "Conecta el agente de WhatsApp (n8n) con tu taller."),
-    S([".integ-card"], "Llaves de API", "Ponle un nombre (por ejemplo «n8n WhatsApp») y genera la llave. El agente solo ve los datos de este taller."),
+    S(ENC, "Integraciones", "Conecta herramientas externas con tu taller."),
+    S([".integ-card"], "Llaves de API", "Ponle un nombre y genera la llave. La herramienta solo ve los datos de este taller."),
     C("Copia tu llave", "La llave se muestra una sola vez al crearla; cópiala y guárdala. No la compartas con nadie."),
   ],
   auditoria: () => [

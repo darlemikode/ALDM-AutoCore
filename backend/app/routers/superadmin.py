@@ -758,3 +758,25 @@ def resumen(db: Session = Depends(get_db_global), user=Depends(require_superadmi
         usuarios_totales=db.query(models.Usuario).filter(models.Usuario.activo == True).count(),
         ordenes_mes_total=db.query(models.Servicio).filter(models.Servicio.fecha_entrada_servicio >= inicio_mes).count(),
     )
+
+
+# --- Alertas del sistema (WhatsApp, correo y push directo desde el backend; ya sin n8n) ---
+_ULTIMA_PRUEBA = {"t": 0.0}
+
+
+@router.get("/alertas")
+def ver_alertas(user=Depends(require_superadmin)):
+    from .. import salud
+    return salud.canales()
+
+
+@router.post("/alertas/prueba")
+async def probar_alertas(user=Depends(require_superadmin)):
+    import time
+    from .. import salud
+    if time.time() - _ULTIMA_PRUEBA["t"] < 30:
+        raise HTTPException(status_code=429, detail="Espera 30 segundos entre pruebas.")
+    _ULTIMA_PRUEBA["t"] = time.time()
+    quien = getattr(user, "username", None) or "súper admin"
+    return await salud.avisar("prueba", "Prueba de alertas ALDM",
+                              f"Mensaje de prueba enviado por {quien} el {datetime.now():%d/%m/%Y %H:%M}. Si lo recibes, este canal funciona.")

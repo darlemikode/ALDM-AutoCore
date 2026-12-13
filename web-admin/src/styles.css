@@ -3892,7 +3892,7 @@ select option:disabled { color: #8d8d8f; }
 }
 :root[data-theme="dark"] .dialogo-confirmar .btn-primary { background: #000 !important; }
 
-/* Integraciones (llaves de API para n8n) */
+/* Integraciones (llaves de API para herramientas externas) */
 .integ-card { max-width: 1200px; margin-bottom: 20px; }
 .integ-nueva { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 18px; }
 .integ-nueva .field { flex: 1; min-width: 240px; margin: 0; }
@@ -5806,3 +5806,9 @@ table { border-spacing: 0 10px; }
 /* Km de entrada / salida a la mano, junto a las fechas */
 .orden-hero-fechas .orden-km { flex: 0 1 150px; min-width: 120px; }
 .orden-km-input { min-height: 38px; font-size: 14.5px; font-weight: 700; padding: 0 12px; border-radius: 10px; width: 100%; }
+
+/* Súper admin: alertas del sistema */
+.alertas-canales { display: grid; gap: 10px; margin: 16px 0; }
+.alertas-canal { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border, rgba(255,255,255,0.1)); border-radius: 10px; }
+.alertas-canal .badge { flex-shrink: 0; }
+.alertas-resultado { margin: 14px 0 0; padding-left: 18px; line-height: 1.7; }

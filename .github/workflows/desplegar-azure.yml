@@ -8,6 +8,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Permisos mínimos del token de GitHub: solo leer el código (el despliegue usa el publish profile)
+permissions:
+  contents: read
+
 env:
   AZURE_WEBAPP_NAME: aldm-autocore-app
 

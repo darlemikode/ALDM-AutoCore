@@ -64,7 +64,7 @@ export default function ConfiguracionInicio() {
       items: [
         puedeConfigurar && { to: "/configuracion-taller", icono: "🏢", label: "Datos del taller", descripcion: "Nombre, logo, dirección y datos fiscales de la empresa." },
         puedeConfigurar && { to: "/suscripcion", icono: "⭐", label: "Suscripción", descripcion: "Tu paquete, vencimiento, pagos y módulos adicionales." },
-        puedeConfigurar && { to: "/integraciones", icono: "🔌", label: "Integraciones", descripcion: "Llaves para el agente de WhatsApp (n8n)." },
+        puedeConfigurar && { to: "/integraciones", icono: "🔌", label: "Integraciones", descripcion: "Llaves de API para herramientas externas." },
         puedeConfigurar && tieneMod("comisiones") && { to: "/comisiones", icono: "💳", label: "Comisiones", descripcion: "Porcentajes que gana cada técnico o vendedor por servicio." },
       ].filter(Boolean),
     },

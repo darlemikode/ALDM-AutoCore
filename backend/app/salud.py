@@ -3,7 +3,12 @@
 
 Variables (todas opcionales):
   SALUD_KEY            clave para consultar /api/salud (sin ella el endpoint no existe)
-  ALERTA_WEBHOOK_URL   URL de n8n (u otro) que recibe {nivel, titulo, mensaje} y manda el WhatsApp
+  ALERTA_WHATSAPP      teléfonos (10 dígitos, separados por coma) que reciben la alerta por WhatsApp
+                       (usa WHATSAPP_TOKEN y WHATSAPP_PHONE_ID; sin plantilla Meta solo entrega texto si ese
+                       número escribió al de ALDM en las últimas 24 h)
+  ALERTA_WHATSAPP_PLANTILLA  (opcional) plantilla aprobada con 2 parámetros: título y mensaje
+  ALERTA_EMAIL         correo que recibe la alerta (por omisión SOPORTE_EMAIL); requiere SMTP_* configurado
+  Además siempre se manda push a los súper administradores con la app instalada.
   SALUD_VIGILAR_BD=1   el vigilante interno también prueba la base (en Azure SQL Serverless
                        evita que se pause, pero genera cobro: por omisión NO la toca)
   SALUD_CADA_SEG       cada cuánto evalúa el vigilante interno (por omisión 120)
@@ -14,7 +19,6 @@ import os
 import time
 from collections import deque
 
-import httpx
 
 INICIO = time.time()
 _VENTANA_SEG = 900  # se conservan 15 min
@@ -98,28 +102,90 @@ def estado(revisar_bd: bool = True) -> dict:
     return salida
 
 
-async def _avisar(nivel: str, titulo: str, mensaje: str) -> None:
-    url = (os.getenv("ALERTA_WEBHOOK_URL") or "").strip()
-    if url:
+def _telefonos() -> list[str]:
+    return [t.strip() for t in (os.getenv("ALERTA_WHATSAPP") or "").split(",") if len("".join(c for c in t if c.isdigit())) >= 10]
+
+
+def _correo_alerta() -> str:
+    return (os.getenv("ALERTA_EMAIL") or os.getenv("SOPORTE_EMAIL") or "soporte@aldmautocore.com").strip()
+
+
+def _ocultar_correo(c: str) -> str:
+    if "@" not in c:
+        return ""
+    u, d = c.split("@", 1)
+    return f"{u[:2]}***@{d}"
+
+
+def _tokens_superadmin() -> list[str]:
+    from . import models
+    from .database import sesion_global
+    db = sesion_global()
+    try:
+        return [u.push_token for u in db.query(models.Usuario).filter(
+            models.Usuario.es_superadmin == True, models.Usuario.activo == True, models.Usuario.push_token.isnot(None)).all()]  # noqa: E712
+    finally:
+        db.close()
+
+
+def canales() -> dict:
+    """Qué canales de alerta están listos (sin exponer secretos ni números completos)."""
+    from . import whatsapp_envio
+    from .notifications import _smtp_configurado
+    try:
+        push = len(_tokens_superadmin())
+    except Exception:  # noqa: BLE001
+        push = 0
+    tels = _telefonos()
+    return {
+        "whatsapp": {"configurado": whatsapp_envio.configurado() and bool(tels),
+                     "credenciales": whatsapp_envio.configurado(),
+                     "destinos": ["…" + "".join(c for c in t if c.isdigit())[-4:] for t in tels],
+                     "plantilla": bool((os.getenv("ALERTA_WHATSAPP_PLANTILLA") or "").strip())},
+        "correo": {"configurado": _smtp_configurado(), "destino": _ocultar_correo(_correo_alerta())},
+        "push": {"configurado": push > 0, "dispositivos": push},
+        "vigilante": bool(os.getenv("SALUD_KEY") or _telefonos() or os.getenv("ALERTA_EMAIL")),
+    }
+
+
+def _enviar_whatsapp_y_correo(nivel: str, titulo: str, mensaje: str) -> dict:
+    from . import whatsapp_envio
+    from .notifications import _enviar_correo, _smtp_configurado
+    plantilla = (os.getenv("ALERTA_WHATSAPP_PLANTILLA") or "").strip() or None
+    texto = f"*{titulo}*\n{mensaje}"
+    wa = []
+    for t in _telefonos():
+        ok = whatsapp_envio.enviar(t, texto, plantilla=plantilla, parametros=(titulo, mensaje) if plantilla else ())
+        wa.append({"destino": "…" + "".join(c for c in t if c.isdigit())[-4:], "ok": ok})
+    correo = None
+    if _smtp_configurado():
         try:
-            async with httpx.AsyncClient(timeout=10) as c:
-                await c.post(url, json={"nivel": nivel, "titulo": titulo, "mensaje": mensaje})
+            _enviar_correo(_correo_alerta(), f"[ALDM {nivel.upper()}] {titulo}", mensaje)
+            correo = True
         except Exception:  # noqa: BLE001
-            pass
-    try:  # push a los súper administradores
-        from . import models
-        from .database import sesion_global
+            correo = False
+    return {"whatsapp": wa, "correo": correo}
+
+
+async def avisar(nivel: str, titulo: str, mensaje: str) -> dict:
+    """Manda la alerta por WhatsApp, correo y push. Nunca lanza excepciones; regresa el resultado por canal."""
+    try:
+        r = await asyncio.get_event_loop().run_in_executor(None, _enviar_whatsapp_y_correo, nivel, titulo, mensaje)
+    except Exception:  # noqa: BLE001
+        r = {"whatsapp": [], "correo": False}
+    enviados = 0
+    try:
         from .push_notifications import enviar_push
-        db = sesion_global()
-        try:
-            tokens = [u.push_token for u in db.query(models.Usuario).filter(
-                models.Usuario.es_superadmin == True, models.Usuario.activo == True, models.Usuario.push_token.isnot(None)).all()]  # noqa: E712
-        finally:
-            db.close()
-        for t in tokens:
+        for t in await asyncio.get_event_loop().run_in_executor(None, _tokens_superadmin):
             await enviar_push(t, titulo, mensaje, {"tipo": "salud", "nivel": nivel})
+            enviados += 1
     except Exception:  # noqa: BLE001
         pass
+    r["push"] = enviados
+    return r
+
+
+_avisar = avisar  # nombre anterior
 
 
 async def vigilar() -> None:

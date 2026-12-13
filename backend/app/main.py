@@ -226,8 +226,8 @@ async def iniciar_bus_ws():
 
 @app.on_event("startup")
 async def iniciar_vigilante_salud():
-    """Vigilante interno: avisa (WhatsApp por webhook + push al súper admin) si la API se degrada."""
-    if os.getenv("SALUD_KEY") or os.getenv("ALERTA_WEBHOOK_URL"):
+    """Vigilante interno: avisa (WhatsApp, correo y push al súper admin) si la API se degrada."""
+    if os.getenv("SALUD_KEY") or os.getenv("ALERTA_WHATSAPP") or os.getenv("ALERTA_EMAIL"):
         import asyncio
         from . import salud
         asyncio.create_task(salud.vigilar())
