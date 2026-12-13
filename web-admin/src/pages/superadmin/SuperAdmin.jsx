@@ -16,6 +16,7 @@ import Solicitudes from "./Solicitudes";
 import Errores from "../Errores";
 import Bitacora from "./Bitacora";
 import Seguridad2FA from "./Seguridad2FA";
+import Alertas from "./Alertas";
 import "./saModales.css";
 
 const PESTANAS = [
@@ -29,6 +30,7 @@ const PESTANAS = [
   ["reglas", "Reglas"],
   ["errores", "Errores"],
   ["bitacora", "Bitácora"],
+  ["alertas", "Alertas"],
 ];
 
 export default function SuperAdmin() {
@@ -62,6 +64,7 @@ export default function SuperAdmin() {
         <Route path="reglas" element={<Reglas />} />
         <Route path="errores" element={<Errores />} />
         <Route path="bitacora" element={<Bitacora />} />
+        <Route path="alertas" element={<Alertas />} />
         <Route path="*" element={<Navigate to="resumen" replace />} />
       </Routes>
     </>

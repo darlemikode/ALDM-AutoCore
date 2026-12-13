@@ -9,13 +9,13 @@ import QrTaller from "../components/QrTaller";
 const fecha = (f) => (f ? new Date(/Z$/.test(f) ? f : `${f}Z`).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) : "—");
 
 /**
- * Llaves de API para conectar n8n (agente de WhatsApp) con este taller.
+ * Llaves de API para conectar herramientas externas con este taller.
  * La llave completa se muestra una sola vez; aquí solo queda el prefijo.
  */
 export default function Integraciones() {
   const { notify, confirmDialog } = useUI();
   const [llaves, setLlaves] = useState(null);
-  const [nombre, setNombre] = useState("n8n WhatsApp");
+  const [nombre, setNombre] = useState("Integración externa");
   const [creando, setCreando] = useState(false);
   const [nueva, setNueva] = useState(null);
   const [enlace, setEnlace] = useState(null); // enlace y QR automáticos del agente de WhatsApp
@@ -42,7 +42,7 @@ export default function Integraciones() {
   }
 
   async function revocar(l) {
-    const ok = await confirmDialog(`¿Revocar la llave «${l.nombre}»? Lo que esté conectado con ella (n8n) dejará de funcionar al instante.`, { danger: true, title: "Revocar llave", confirmar: "Sí, revocar" });
+    const ok = await confirmDialog(`¿Revocar la llave «${l.nombre}»? Lo que esté conectado con ella dejará de funcionar al instante.`, { danger: true, title: "Revocar llave", confirmar: "Sí, revocar" });
     if (!ok) return;
     try {
       await api.del(`/integracion/llaves/${l.id_llave}`);
@@ -64,7 +64,7 @@ export default function Integraciones() {
         <div className="page-header-titulo">
           <div>
             <h1><IconoModulo ruta="/configuracion" /> Integraciones</h1>
-            <div className="subtitle">Conecta el agente de WhatsApp (n8n) con tu taller</div>
+            <div className="subtitle">Conecta herramientas externas con tu taller</div>
           </div>
         </div>
       </div>
@@ -112,7 +112,7 @@ export default function Integraciones() {
         <form className="integ-nueva" onSubmit={crear}>
           <div className="field">
             <label>Nombre de la llave</label>
-            <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80} placeholder="Ej. n8n WhatsApp" />
+            <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80} placeholder="Ej. Sistema contable" />
           </div>
           <button type="submit" className="btn btn-primary" disabled={creando || !nombre.trim()}>
             <Icono nombre="add" size={18} /> {creando ? "Generando…" : "Generar llave"}
@@ -120,7 +120,7 @@ export default function Integraciones() {
         </form>
 
         {llaves === null ? <div className="loading-text">Cargando…</div> : llaves.length === 0 ? (
-          <div className="empty-state">Todavía no hay llaves. Genera una para conectar n8n.</div>
+          <div className="empty-state">Todavía no hay llaves. Genera una para conectar una herramienta externa.</div>
         ) : (
           <table className="integ-tabla">
             <thead><tr><th>Nombre</th><th>Llave</th><th>Creada</th><th>Último uso</th><th>Estado</th><th aria-label="Acciones"></th></tr></thead>
@@ -164,7 +164,7 @@ export default function Integraciones() {
                 <span className="dialogo-icono" aria-hidden="true">!</span>
                 <div>
                   <h2 className="dialogo-titulo">Copia tu llave ahora</h2>
-                  <p className="dialogo-mensaje">Es la única vez que se muestra completa. Pégala en n8n, en la credencial «Header Auth» con el nombre <b>X-API-Key</b>.</p>
+                  <p className="dialogo-mensaje">Es la única vez que se muestra completa. Pégala en la herramienta externa como encabezado <b>X-API-Key</b>.</p>
                   <div className="integ-llave mono" onClick={(e) => window.getSelection()?.selectAllChildren(e.currentTarget)}>{nueva.llave}</div>
                 </div>
               </div>
