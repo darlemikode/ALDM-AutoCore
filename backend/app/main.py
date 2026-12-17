@@ -196,9 +196,8 @@ async def error_inesperado_handler(request: Request, exc: Exception):
 
 
 def _esperar_base_de_datos(intentos: int = 8, espera: int = 15):
-    """Azure SQL Serverless se pausa cuando no se usa y tarda hasta ~1 minuto
-    en despertar: el primer intento de conexión falla con "Login timeout".
-    Reintenta en lugar de tumbar el arranque de la app."""
+    """La base puede tardar en aceptar conexiones al arrancar (reinicio o mantenimiento
+    de Azure SQL): reintenta en lugar de tumbar el arranque de la app."""
     import time
     from sqlalchemy import text
     from sqlalchemy.exc import OperationalError, DBAPIError
@@ -212,7 +211,7 @@ def _esperar_base_de_datos(intentos: int = 8, espera: int = 15):
         except (OperationalError, DBAPIError) as error:
             if intento == intentos:
                 raise
-            print(f"[arranque] base de datos no disponible (¿despertando?), reintento {intento}/{intentos - 1} en {espera}s: {error.__class__.__name__}")
+            print(f"[arranque] base de datos no disponible, reintento {intento}/{intentos - 1} en {espera}s: {error.__class__.__name__}")
             time.sleep(espera)
 
 
@@ -233,10 +232,27 @@ async def iniciar_vigilante_salud():
         asyncio.create_task(salud.vigilar())
 
 
+def _depurar_errores_viejos():
+    """La base Basic tiene 2 GB: borra la bitácora de errores técnicos con más de
+    ERRORES_DIAS días (90 por omisión). No toca la bitácora de auditoría."""
+    from datetime import datetime, timedelta
+    from sqlalchemy import text
+    from .database import engine
+    try:
+        dias = max(15, int(os.getenv("ERRORES_DIAS", "90")))
+        with engine.begin() as conn:
+            r = conn.execute(text("DELETE FROM errores_sistema WHERE fecha < :limite"), {"limite": datetime.utcnow() - timedelta(days=dias)})
+            if r.rowcount:
+                print(f"[arranque] errores_sistema: {r.rowcount} registros de más de {dias} días borrados")
+    except Exception as e:  # noqa: BLE001
+        print(f"[arranque] no se pudo depurar errores_sistema: {e.__class__.__name__}")
+
+
 @app.on_event("startup")
 def on_startup():
     _esperar_base_de_datos()
     seed.run()
+    _depurar_errores_viejos()
     seed_codigos_postales.run()
     seed_marcas_modelos.run()
     indices.asegurar()
@@ -349,7 +365,7 @@ if SITIO_DIR:
 def salud_detallada(request: Request, bd: int = 1):
     """Estado detallado para el panel de control y el vigilante externo. Requiere la
     cabecera X-Salud-Key (variable SALUD_KEY); sin clave configurada el endpoint no existe.
-    ?bd=0 no toca la base (no despierta Azure SQL Serverless)."""
+    ?bd=0 no toca la base."""
     from . import salud
     if not salud.clave_valida(request.headers.get("x-salud-key")):
         raise HTTPException(status_code=404, detail="No encontrado")
@@ -359,7 +375,7 @@ def salud_detallada(request: Request, bd: int = 1):
 @app.get("/api/health")
 def health():
     """También la usa el workflow mantener-bd-activa.yml: al tocar la base
-    evita que Azure SQL Serverless entre en pausa por inactividad."""
+    confirma que la base responde."""
     from sqlalchemy import text
     from .database import engine
     try:
