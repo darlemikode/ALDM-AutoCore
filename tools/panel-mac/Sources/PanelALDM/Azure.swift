@@ -155,8 +155,10 @@ final class Azure: ObservableObject {
             if let v = r["HttpResponseTime"], !v.isEmpty { nuevas.append(Serie(id: "resp", titulo: "Respuesta", unidad: " ms", valores: v.map { $0 * 1000 }, alerta: 2000)) }
         }
         if !idBD.isEmpty {
-            let m = await consultar(idBD, "cpu_percent", "Average")
-            if let v = m["cpu_percent"], !v.isEmpty { nuevas.append(Serie(id: "bdcpu", titulo: "CPU base", unidad: "%", valores: v, alerta: c.alertaCPU)) }
+            // Azure SQL Basic (5 DTU, 2 GB): consumo de DTU y espacio ocupado.
+            let m = await consultar(idBD, "dtu_consumption_percent storage_percent", "Average")
+            if let v = m["dtu_consumption_percent"], !v.isEmpty { nuevas.append(Serie(id: "bddtu", titulo: "DTU base", unidad: "%", valores: v, alerta: c.alertaCPU)) }
+            if let v = m["storage_percent"], !v.isEmpty { nuevas.append(Serie(id: "bdesp", titulo: "Espacio base (2 GB)", unidad: "%", valores: v, alerta: 80)) }
         }
         series = nuevas
         ultima = Date()

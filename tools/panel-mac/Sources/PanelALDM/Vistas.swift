@@ -140,7 +140,7 @@ struct MosaicoEntorno: View {
                 if !entorno.esLocal {
                     Toggle("Revisar base", isOn: Binding(get: { entorno.revisarBD }, set: { _ in monitor.alternarBD(entorno.nombre) }))
                         .toggleStyle(.switch).controlSize(.mini).font(.system(size: 11))
-                        .help("Revisar la base despierta Azure SQL Serverless y puede generar cobro")
+                        .help("Hace una consulta real a la base (Basic 5 DTU): no genera cobro extra")
                 }
             }
         }

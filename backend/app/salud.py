@@ -9,8 +9,8 @@ Variables (todas opcionales):
   ALERTA_WHATSAPP_PLANTILLA  (opcional) plantilla aprobada con 2 parámetros: título y mensaje
   ALERTA_EMAIL         correo que recibe la alerta (por omisión SOPORTE_EMAIL); requiere SMTP_* configurado
   Además siempre se manda push a los súper administradores con la app instalada.
-  SALUD_VIGILAR_BD=1   el vigilante interno también prueba la base (en Azure SQL Serverless
-                       evita que se pause, pero genera cobro: por omisión NO la toca)
+  SALUD_VIGILAR_BD=1   el vigilante interno también prueba la base (Azure SQL Basic no se pausa
+                       ni cobra extra por esto; consume un poco de los 5 DTU)
   SALUD_CADA_SEG       cada cuánto evalúa el vigilante interno (por omisión 120)
 """
 import asyncio
