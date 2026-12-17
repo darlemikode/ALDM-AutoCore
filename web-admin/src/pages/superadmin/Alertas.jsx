@@ -70,7 +70,7 @@ export default function Alertas() {
 
       {resultado && (
         <ul className="alertas-resultado">
-          {(resultado.whatsapp || []).map((w) => <li key={w.destino}>WhatsApp {w.destino}: {w.ok ? "✅ enviado" : "❌ no se envió"}</li>)}
+          {(resultado.whatsapp || []).map((w) => <li key={w.destino}>WhatsApp {w.destino}: {w.ok ? "✅ enviado" : "❌ no se envió"}{!w.ok && w.error && <div className="field-hint">{w.error}</div>}</li>)}
           {resultado.correo !== null && resultado.correo !== undefined && <li>Correo: {resultado.correo ? "✅ enviado" : "❌ no se envió"}</li>}
           <li>Push: {resultado.push > 0 ? `✅ ${resultado.push} dispositivo(s)` : "— sin dispositivos"}</li>
         </ul>
