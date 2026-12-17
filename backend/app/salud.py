@@ -155,8 +155,8 @@ def _enviar_whatsapp_y_correo(nivel: str, titulo: str, mensaje: str) -> dict:
     texto = f"*{titulo}*\n{mensaje}"
     wa = []
     for t in _telefonos():
-        ok = whatsapp_envio.enviar(t, texto, plantilla=plantilla, parametros=(titulo, mensaje) if plantilla else ())
-        wa.append({"destino": "…" + "".join(c for c in t if c.isdigit())[-4:], "ok": ok})
+        ok, motivo = whatsapp_envio.enviar_con_detalle(t, texto, plantilla=plantilla, parametros=(titulo, mensaje) if plantilla else ())
+        wa.append({"destino": "…" + "".join(c for c in t if c.isdigit())[-4:], "ok": ok, "error": motivo})
     correo = None
     if _smtp_configurado():
         try:
