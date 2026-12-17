@@ -99,6 +99,22 @@ function DatoEditable({ etiqueta, valor, onGuardar, editable, teclado, mayuscula
   );
 }
 
+// Campo compacto de kilometraje (solo dígitos); guarda al terminar de escribir.
+function KmCampo({ icono, placeholder, valor, editable, onGuardar }) {
+  const [texto, setTexto] = useState(valor ?? "");
+  useEffect(() => { setTexto(valor ?? ""); }, [valor]);
+  const guardar = () => { const v = String(texto).replace(/\D/g, ""); if (v !== String(valor ?? "")) onGuardar(v); };
+  return (
+    <View style={styles.resKm}>
+      <Ionicons name={icono} size={14} color={colors.petrol600} />
+      <TextInput style={styles.resKmInput} value={String(texto)} editable={editable} onChangeText={(t) => setTexto(t.replace(/\D/g, "").slice(0, 7))}
+        onEndEditing={guardar} onSubmitEditing={guardar} placeholder={placeholder} placeholderTextColor={colors.ink500}
+        keyboardType="number-pad" returnKeyType="done" maxLength={7} />
+      <Text style={styles.resKmUnidad}>km</Text>
+    </View>
+  );
+}
+
 function Dato({ etiqueta, valor }) {
   return (
     <View style={styles.datoFila}>
@@ -587,7 +603,7 @@ export default function ServicioDetalleScreen({ route, navigation }) {
   async function guardarCampoVehiculo(cambios) {
     const veh = servicio.vehiculo || {};
     const clavesVeh = ["placas_vehiculo", "numserie_vehiculo"];
-    const clavesOrden = ["km_llegada", "km_proximo_servicio"];
+    const clavesOrden = ["km_llegada", "km_salida", "km_proximo_servicio"];
     try {
       if (clavesVeh.some((k) => k in cambios)) {
         await api.put(`/vehiculos/${veh.id_vehiculo}`, {
@@ -1217,6 +1233,12 @@ export default function ServicioDetalleScreen({ route, navigation }) {
                 <Text style={styles.resFechaTexto} numberOfLines={1}>{fechaTexto(fechaLocal(servicio.fecha_salida_servicio)) || "Salida por definir"}</Text>
               </TouchableOpacity>
             </View>
+
+            <View style={styles.resFechas}>
+              <KmCampo icono="speedometer-outline" placeholder="Km entrada" valor={servicio.km_llegada} editable={puedeEditar && abierta} onGuardar={(v) => guardarCampoVehiculo({ km_llegada: v })} />
+              <Ionicons name="arrow-forward-outline" size={12} color={colors.ink500} />
+              <KmCampo icono="flag-outline" placeholder="Km salida" valor={servicio.km_salida} editable={puedeEditar && abierta} onGuardar={(v) => guardarCampoVehiculo({ km_salida: v })} />
+            </View>
           </Animated.View>
         )}
 
@@ -1408,7 +1430,7 @@ export default function ServicioDetalleScreen({ route, navigation }) {
               ) : <Text style={styles.filaTitulo}>{responsable ? `${responsable.nombre} ${responsable.paterno || ""}` : "Sin asignar"}</Text>}
             </Bloque>
 
-            <Bloque icono="calendar-outline" titulo="Fechas">
+            <Bloque icono="calendar-outline" titulo="Fechas y kilometraje">
               {[["fecha_entrada_servicio", "Fecha de entrada"], ["fecha_salida_servicio", "Fecha de salida"]].map(([campo, etq]) => {
                 const valor = fechaLocal(servicio[campo]);
                 return (
@@ -1421,19 +1443,31 @@ export default function ServicioDetalleScreen({ route, navigation }) {
                   </TouchableOpacity>
                 );
               })}
+              <DatoEditable etiqueta="Km de entrada" valor={servicio.km_llegada} editable={puedeEditar && abierta} teclado="number-pad" onGuardar={(v) => guardarCampoVehiculo({ km_llegada: v.replace(/\D/g, "") })} />
+              <DatoEditable etiqueta="Km de salida" valor={servicio.km_salida} editable={puedeEditar && abierta} teclado="number-pad" onGuardar={(v) => guardarCampoVehiculo({ km_salida: v.replace(/\D/g, "") })} />
             </Bloque>
 
             <Bloque icono="person-outline" titulo="Cliente">
               <Dato etiqueta="Cuenta" valor={cliente.numero_cuenta} />
               <Dato etiqueta="Nombre" valor={`${cliente.nombre_cliente || ""} ${cliente.paterno_cliente || ""}`.trim()} />
-              <Dato etiqueta="Teléfono" valor={cliente.telefono1} />
+              <View style={styles.datoFila}>
+                <Text style={styles.datoEtiqueta}>Teléfono</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 }}>
+                  <Text style={styles.datoValor}>{cliente.telefono1 || "—"}</Text>
+                  {telefonoValido(String(cliente.telefono1 || "").replace(/\D/g, "").slice(-10)) && (
+                    <TouchableOpacity onPress={() => Linking.openURL(`https://wa.me/52${String(cliente.telefono1).replace(/\D/g, "").slice(-10)}`).catch(() => {})}
+                      accessibilityLabel="Abrir chat de WhatsApp con el cliente" hitSlop={8}>
+                      <Ionicons name="logo-whatsapp" size={20} color="#25D366" />
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </View>
             </Bloque>
 
             <Bloque icono="car-outline" titulo="Vehículo">
               <Dato etiqueta="Marca / modelo" valor={[vehiculo.marca?.nombre_marca, vehiculo.modelo?.nombre_modelo].filter(Boolean).join(" ")} />
               <DatoEditable etiqueta="Placas" valor={vehiculo.placas_vehiculo} editable={hasPermission("vehiculos.editar") && !!vehiculo.id_vehiculo} mayusculas onGuardar={(v) => guardarCampoVehiculo({ placas_vehiculo: v.toUpperCase() })} />
               <Dato etiqueta="Color" valor={vehiculo.color?.nombre_color} />
-              <DatoEditable etiqueta="Km de llegada" valor={servicio.km_llegada} editable={puedeEditar && abierta} teclado="number-pad" onGuardar={(v) => guardarCampoVehiculo({ km_llegada: v })} />
               <DatoEditable etiqueta="Próximo servicio (km)" valor={servicio.km_proximo_servicio} editable={puedeEditar && abierta} teclado="number-pad" onGuardar={(v) => guardarCampoVehiculo({ km_proximo_servicio: v })} />
               <DatoEditable etiqueta="VIN" valor={vehiculo.numserie_vehiculo} editable={hasPermission("vehiculos.editar") && !!vehiculo.id_vehiculo} mayusculas onGuardar={(v) => guardarCampoVehiculo({ numserie_vehiculo: v.toUpperCase() })} />
               {fotoVehiculo && <Image source={{ uri: urlArchivo(fotoVehiculo.ruta_archivo) }} style={styles.fotoVehiculo} />}
@@ -2193,6 +2227,9 @@ const styles = crearEstilos({
   resSep: { width: 1, height: 26, backgroundColor: colors.ink300 },
   resFechas: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 },
   resFecha: { flex: 1, flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 5, paddingHorizontal: 9, borderRadius: 100, borderWidth: 1, borderColor: colors.ink300 },
+  resKm: { flex: 1, flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 2, paddingHorizontal: 9, borderRadius: 100, borderWidth: 1, borderColor: colors.ink300 },
+  resKmInput: { flex: 1, fontSize: 12.5, fontWeight: "600", color: colors.ink900, paddingVertical: 3 },
+  resKmUnidad: { fontSize: 11, color: colors.ink500 },
   resFechaTexto: { flex: 1, fontSize: 12, fontWeight: "600", color: colors.ink700 },
   nuiCard: { backgroundColor: colors.paper100, borderRadius: 14, marginBottom: 8, borderWidth: 1, borderColor: colors.ink300, overflow: "hidden" },
   nuiFila: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, paddingHorizontal: 12 },

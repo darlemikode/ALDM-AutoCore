@@ -307,7 +307,8 @@ export default function ServicioDetalleScreen({ route, navigation }) {
               <Fila etiqueta="Placas" valor={v.placas_vehiculo} />
               <Fila etiqueta="Ingreso" valor={fecha(servicio.fecha_entrada_servicio)} />
               {servicio.fecha_salida_servicio ? <Fila etiqueta="Entrega" valor={fecha(servicio.fecha_salida_servicio)} /> : null}
-              {servicio.km_llegada ? <Fila etiqueta="Km de llegada" valor={Number(servicio.km_llegada).toLocaleString("es-MX")} /> : null}
+              {servicio.km_llegada ? <Fila etiqueta="Km de entrada" valor={Number(servicio.km_llegada).toLocaleString("es-MX")} /> : null}
+              {servicio.km_salida ? <Fila etiqueta="Km de salida" valor={Number(servicio.km_salida).toLocaleString("es-MX")} /> : null}
               {servicio.km_proximo_servicio ? <Fila etiqueta="Próximo servicio" valor={`${Number(servicio.km_proximo_servicio).toLocaleString("es-MX")} km`} /> : null}
               {servicio.tipos_mantenimiento?.length ? <Fila etiqueta="Trabajos" valor={servicio.tipos_mantenimiento.map((t) => t.nombre_tipo).join(", ")} /> : null}
               {servicio.es_garantia ? <Fila etiqueta="Tipo" valor="Garantía" /> : null}
