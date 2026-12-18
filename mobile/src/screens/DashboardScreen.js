@@ -89,25 +89,31 @@ export default function DashboardScreen({ navigation }) {
   }, [!!data, eligiendoTaller]); // eslint-disable-line react-hooks/exhaustive-deps
   const [proximos, setProximos] = useState([]);
   const [mensuales, setMensuales] = useState([]);
-  const [servicios, setServicios] = useState([]);
-  const [refacciones, setRefacciones] = useState([]);
+  const [conteo, setConteo] = useState({});
+  const [abiertas, setAbiertas] = useState([]);
+  const [recientesGrupo, setRecientesGrupo] = useState([]);
+  const [bajos, setBajos] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const [grupo, setGrupo] = useState("abierto");
   const [metrica, setMetrica] = useState("cantidad");
 
   async function load() {
-    const [resumen, prox, mens, serv, refs] = await Promise.all([
+    // Solo lo que se pinta: conteos, las órdenes abiertas y las refacciones en su mínimo
+    // (antes se bajaban TODAS las órdenes y TODO el catálogo de refacciones).
+    const [resumen, prox, mens, cont, abiertasSrv, refs] = await Promise.all([
       api.get("/dashboard/resumen"),
       api.get("/dashboard/proximos-servicios?dias_umbral=150").catch(() => []),
       api.get("/dashboard/servicios-mensuales?meses=6").catch(() => []),
-      api.get("/servicios/").catch(() => []),
-      api.get("/refacciones/").catch(() => []),
+      api.get("/servicios/conteo").catch(() => ({})),
+      api.get("/servicios/?status=abierto").catch(() => []),
+      api.get("/dashboard/refacciones-bajo-stock-top?limite=5&solo_bajos=true").catch(() => []),
     ]);
     setData(resumen);
     setProximos(prox || []);
     setMensuales(mens || []);
-    setServicios(serv || []);
-    setRefacciones(refs || []);
+    setConteo(cont || {});
+    setAbiertas(abiertasSrv || []);
+    setBajos(refs || []);
   }
 
   async function marcarContactado(item) {
@@ -120,6 +126,12 @@ export default function DashboardScreen({ navigation }) {
   }
 
   useFocusEffect(useCallback(() => { load().catch(() => {}); }, [])); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Cerradas/canceladas: solo las 5 más recientes, y solo al elegir esa pestaña
+  useEffect(() => {
+    if (grupo === "abierto") return;
+    api.get(`/servicios/?status=${grupo}&limite=5`).then(setRecientesGrupo).catch(() => setRecientesGrupo([]));
+  }, [grupo, conteo]);
   useActualizacionGlobal("servicios", () => load().catch(() => {}));
   useActualizacionGlobal("refacciones", () => load().catch(() => {}));
 
@@ -139,18 +151,14 @@ export default function DashboardScreen({ navigation }) {
   });
 
   // Derivados para las gráficas
-  const porStatus = Object.fromEntries(GRUPOS_ESTATUS.map((g) => [g.clave, servicios.filter((s) => s.status === g.clave)]));
-  const totalOrdenes = servicios.length || 1;
-  const abiertas = porStatus.abierto || [];
+  const cuantas = (clave) => conteo[clave] || 0;
+  const totalReal = GRUPOS_ESTATUS.reduce((a, g) => a + cuantas(g.clave), 0);
+  const totalOrdenes = totalReal || 1;
   const porEtapa = ETAPAS.map(([k, t, c]) => ({ k, t, c, n: abiertas.filter((s) => (s.etapa || "recibido") === k).length }));
   const listas = porEtapa.find((e) => e.k === "listo_entrega")?.n || 0;
   const maxMes = Math.max(1, ...mensuales.map((m) => Number(m[metrica]) || 0));
   const totalMes = mensuales.reduce((a, m) => a + (Number(m[metrica]) || 0), 0);
-  const bajos = [...refacciones]
-    .filter((r) => (r.cantidad_refaccion ?? 0) <= (r.umbral_naranja ?? 4))
-    .sort((a, b) => (a.cantidad_refaccion ?? 0) - (b.cantidad_refaccion ?? 0))
-    .slice(0, 5);
-  const listaGrupo = porStatus[grupo] || [];
+  const listaGrupo = grupo === "abierto" ? abiertas : recientesGrupo;
   const fecha = new Date().toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
 
   return (
@@ -294,13 +302,13 @@ export default function DashboardScreen({ navigation }) {
               </TouchableOpacity>
             </View>
             <View style={styles.proporcion}>
-              {GRUPOS_ESTATUS.map((g) => (porStatus[g.clave]?.length ? <View key={g.clave} style={{ flex: porStatus[g.clave].length, backgroundColor: colors[g.color] }} /> : null))}
-              {!servicios.length ? <View style={{ flex: 1, backgroundColor: colors.ink300 }} /> : null}
+              {GRUPOS_ESTATUS.map((g) => (cuantas(g.clave) ? <View key={g.clave} style={{ flex: cuantas(g.clave), backgroundColor: colors[g.color] }} /> : null))}
+              {!totalReal ? <View style={{ flex: 1, backgroundColor: colors.ink300 }} /> : null}
             </View>
             <View style={styles.segmentado}>
               {GRUPOS_ESTATUS.map((g) => {
                 const activo = grupo === g.clave;
-                const n = porStatus[g.clave]?.length || 0;
+                const n = cuantas(g.clave);
                 return (
                   <TouchableOpacity key={g.clave} style={[styles.segmento, activo && { backgroundColor: alfa(colors[g.color], 0.18) }]} onPress={() => setGrupo(g.clave)}>
                     <Text style={[styles.segmentoNumero, { color: activo ? colors[g.color] : colors.ink900 }]}>{n}</Text>
@@ -328,9 +336,9 @@ export default function DashboardScreen({ navigation }) {
                 </TouchableOpacity>
               );
             })}
-            {listaGrupo.length > 5 ? (
+            {cuantas(grupo) > 5 ? (
               <TouchableOpacity onPress={() => ir("Servicio", "HistorialServicios")} style={styles.masOrdenes}>
-                <Text style={styles.link}>Ver {listaGrupo.length - 5} más</Text>
+                <Text style={styles.link}>Ver {cuantas(grupo) - 5} más</Text>
               </TouchableOpacity>
             ) : null}
           </View>

@@ -236,6 +236,19 @@ def seleccionar_taller(payload: schemas.SeleccionarTallerIn, db: Session = Depen
     return _sesion_para(db, user, payload.id_taller)
 
 
+_PW_FABRICA: dict[str, bool] = {}
+
+
+def _es_password_de_fabrica(pw_defecto: str, hashed: str) -> bool:
+    """bcrypt es lento a propósito (~0.2 s): el resultado se recuerda por hash, que cambia al cambiar la contraseña."""
+    clave = f"{pw_defecto}|{hashed}"
+    if clave not in _PW_FABRICA:
+        if len(_PW_FABRICA) > 5000:
+            _PW_FABRICA.clear()
+        _PW_FABRICA[clave] = verify_password(pw_defecto, hashed)
+    return _PW_FABRICA[clave]
+
+
 @router.get("/me", response_model=schemas.PerfilOut)
 def me(db: Session = Depends(get_db), user=Depends(get_current_user_sin_taller)):
     tid = taller_actual(db)
@@ -251,7 +264,7 @@ def me(db: Session = Depends(get_db), user=Depends(get_current_user_sin_taller))
     perfil.estado_suscripcion = _estado_out(info)
     # ¿Sigue con la contraseña de fábrica? (la web/app le avisa que la cambie)
     pw_defecto = os.getenv("ADMIN_PASSWORD", "admin1234")
-    perfil.password_por_defecto = verify_password(pw_defecto, user.hashed_password)
+    perfil.password_por_defecto = _es_password_de_fabrica(pw_defecto, user.hashed_password)
     # Solo se devuelve si la sesión ya la conoce (acaba de entrar con ella): sirve para precargarla.
     perfil.password_actual_sugerida = pw_defecto if perfil.password_por_defecto else None
     perfil.tutoriales_vistos = [t for t in (user.tutoriales_vistos or "").split(",") if t]
@@ -594,3 +607,42 @@ def establecer_password(request: Request, payload: schemas.EstablecerPasswordIn,
     enviar_correo_password_cambiada(usuario.correo, usuario.nombre_completo)
     id_taller = _elegir_taller(db, usuario, None)
     return _sesion_para(db, usuario, id_taller)
+
+
+# --- Cambio seguro del correo de acceso (ver cambio_correo.py) ---------------
+@router.get("/correo/pendiente")
+def correo_pendiente(db: Session = Depends(get_db), user=Depends(get_current_user_sin_taller)):
+    from .. import cambio_correo
+    c = cambio_correo.pendiente_de(db, user)
+    return {"correo_actual": user.correo, "pendiente": c.correo_nuevo if c else None,
+            "expira": c.expira_confirmar.isoformat() if c else None}
+
+
+@router.post("/correo/solicitar")
+@limiter.limit("5/hour")
+def solicitar_cambio_correo(request: Request, payload: schemas.CambioCorreoIn, db: Session = Depends(get_db), user=Depends(get_current_user_sin_taller)):
+    from .. import cambio_correo
+    if not verify_password(payload.password, user.hashed_password):
+        raise HTTPException(status_code=400, detail="La contraseña actual no es correcta.")
+    if user.totp_activo:
+        if not payload.codigo:
+            raise HTTPException(status_code=400, detail="Escribe el código de 6 dígitos de tu app de autenticación.")
+        paso = totp.verificar(user.totp_secreto, payload.codigo.strip(), user.totp_ultimo_paso)
+        if paso is None:
+            raise HTTPException(status_code=400, detail="El código de verificación no es correcto.")
+        user.totp_ultimo_paso = paso
+    return {"detail": cambio_correo.solicitar(db, user, str(payload.correo_nuevo), user)}
+
+
+@router.post("/correo/confirmar")
+@limiter.limit("10/minute")
+def confirmar_cambio_correo(request: Request, payload: schemas.TokenCorreoIn, db: Session = Depends(get_db_global)):
+    from .. import cambio_correo
+    return {"detail": cambio_correo.confirmar(db, payload.token)}
+
+
+@router.post("/correo/revertir")
+@limiter.limit("10/minute")
+def revertir_cambio_correo(request: Request, payload: schemas.TokenCorreoIn, db: Session = Depends(get_db_global)):
+    from .. import cambio_correo
+    return {"detail": cambio_correo.revertir(db, payload.token)}

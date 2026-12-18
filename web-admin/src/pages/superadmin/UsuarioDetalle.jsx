@@ -32,7 +32,11 @@ export default function UsuarioDetalle() {
 
   async function actualizar(cuerpo) {
     try {
-      setDatos({ ...datos, u: await api.put(`/superadmin/usuarios/${id}`, cuerpo) });
+      const u2 = await api.put(`/superadmin/usuarios/${id}`, cuerpo);
+      setDatos({ ...datos, u: u2 });
+      if (cuerpo.correo && cuerpo.correo.toLowerCase() !== (u2.correo || "").toLowerCase()) {
+        notify("El correo nuevo se aplica cuando el usuario confirme el enlace que le llegó.", "success");
+      }
     } catch (err) { notify(err.message, "error"); throw err; }
   }
   async function guardarMembresias(lista) {

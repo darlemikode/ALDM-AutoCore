@@ -149,15 +149,17 @@ def servicios_mensuales(meses: int = 6, db: Session = Depends(get_db), user=Depe
 
 
 @router.get("/refacciones-bajo-stock-top")
-def refacciones_bajo_stock_top(limite: int = 8, db: Session = Depends(get_db), user=Depends(get_current_user)):
-    """Las N refacciones con menor stock, para la gráfica de barras de inventario."""
-    filas = (
-        db.query(models.Refaccion)
-        .order_by(models.Refaccion.cantidad_refaccion.asc())
-        .limit(limite)
-        .all()
-    )
-    return [{"nombre": r.nombre_refaccion, "stock": r.cantidad_refaccion} for r in filas]
+def refacciones_bajo_stock_top(limite: int = 8, solo_bajos: bool = False, db: Session = Depends(get_db), user=Depends(get_current_user)):
+    """Las N refacciones con menor stock (gráfica de inventario). solo_bajos: solo las que están en su
+    mínimo o debajo (umbral naranja), así la app no baja el catálogo completo para calcularlo."""
+    R = models.Refaccion
+    query = db.query(R)
+    if solo_bajos:
+        query = query.filter(func.coalesce(R.cantidad_refaccion, 0) <= func.coalesce(R.umbral_naranja, 4))
+    filas = query.order_by(R.cantidad_refaccion.asc()).limit(min(max(limite, 1), 50)).all()
+    return [{"nombre": r.nombre_refaccion, "stock": r.cantidad_refaccion, "id_refaccion": r.id_refaccion,
+             "nombre_refaccion": r.nombre_refaccion, "cantidad_refaccion": r.cantidad_refaccion,
+             "umbral_rojo": r.umbral_rojo, "umbral_naranja": r.umbral_naranja} for r in filas]
 
 
 # --- Recordatorios de servicio recurrente ------------------------------------
@@ -169,40 +171,40 @@ def proximos_servicios(dias_umbral: int = 150, db: Session = Depends(get_db), us
     (ya están en el taller) y los que ya se marcaron como contactados para
     ese mismo ciclo (mismo `fecha_base`)."""
     hoy = datetime.utcnow()
-    vehiculos = (
-        db.query(models.Vehiculo)
-        .options(joinedload(models.Vehiculo.cliente), joinedload(models.Vehiculo.servicios))
+    S, V, C = models.Servicio, models.Vehiculo, models.Cliente
+    # Todo lo filtra la base: último servicio entregado por vehículo, sin orden abierta, cliente activo.
+    ultimo = (
+        db.query(S.id_vehiculo.label("id_vehiculo"), func.max(S.fecha_salida_servicio).label("fecha"))
+        .filter(S.status == "cerrado", S.fecha_salida_servicio.isnot(None))
+        .group_by(S.id_vehiculo)
+        .subquery()
+    )
+    con_orden_abierta = db.query(S.id_vehiculo).filter(S.status == "abierto", S.id_vehiculo.isnot(None))
+    filas = (
+        db.query(V, C, ultimo.c.fecha, S.km_proximo_servicio)
+        .join(ultimo, ultimo.c.id_vehiculo == V.id_vehiculo)
+        .join(C, C.id_cliente == V.id_cliente)
+        .join(S, (S.id_vehiculo == V.id_vehiculo) & (S.fecha_salida_servicio == ultimo.c.fecha) & (S.status == "cerrado"))
+        .filter(C.status_cliente == 1, ultimo.c.fecha <= hoy - timedelta(days=dias_umbral), V.id_vehiculo.notin_(con_orden_abierta))
         .all()
     )
     contactados = {(r.id_vehiculo, r.fecha_base) for r in db.query(models.RecordatorioContactado).all()}
-
+    vistos = set()
     resultado = []
-    for v in vehiculos:
-        if not v.cliente or v.cliente.status_cliente != 1:
-            continue
-        cerrados = [s for s in v.servicios if s.status == "cerrado" and s.fecha_salida_servicio]
-        if not cerrados:
-            continue
-        if any(s.status == "abierto" for s in v.servicios):
-            continue  # ya está en el taller, no hace falta recordarle nada
-
-        ultimo = max(cerrados, key=lambda s: s.fecha_salida_servicio)
-        dias = (hoy - ultimo.fecha_salida_servicio).days
-        if dias < dias_umbral:
-            continue
-        if (v.id_vehiculo, ultimo.fecha_salida_servicio) in contactados:
-            continue
-
+    for v, c, fecha, km in filas:
+        if v.id_vehiculo in vistos or (v.id_vehiculo, fecha) in contactados:
+            continue  # dos órdenes cerradas con la misma fecha: una sola fila
+        vistos.add(v.id_vehiculo)
         resultado.append(schemas.ProximoServicioOut(
-            id_cliente=v.cliente.id_cliente,
+            id_cliente=c.id_cliente,
             id_vehiculo=v.id_vehiculo,
-            nombre_cliente=f"{v.cliente.nombre_cliente} {v.cliente.paterno_cliente or ''}".strip(),
-            telefono1=v.cliente.telefono1,
+            nombre_cliente=f"{c.nombre_cliente} {c.paterno_cliente or ''}".strip(),
+            telefono1=c.telefono1,
             placas_vehiculo=v.placas_vehiculo,
             numero_cuenta_vehiculo=v.numero_cuenta,
-            fecha_ultimo_servicio=ultimo.fecha_salida_servicio,
-            dias_desde_ultimo_servicio=dias,
-            km_proximo_servicio=ultimo.km_proximo_servicio,
+            fecha_ultimo_servicio=fecha,
+            dias_desde_ultimo_servicio=(hoy - fecha).days,
+            km_proximo_servicio=km,
         ))
 
     resultado.sort(key=lambda r: r.dias_desde_ultimo_servicio, reverse=True)

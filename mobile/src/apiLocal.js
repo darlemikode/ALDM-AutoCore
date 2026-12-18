@@ -210,6 +210,11 @@ const ETAPAS_SERVICIO_LOCAL = [
 ];
 
   if (seg[0] === "servicios") {
+    if (seg.length === 2 && seg[1] === "conteo" && method === "GET") {
+      const conteo = {};
+      (await colGetAll("servicios")).forEach((x) => { const k = x.status || "abierto"; conteo[k] = (conteo[k] || 0) + 1; });
+      return conteo;
+    }
     if (seg.length === 2 && seg[1] === "etapas-disponibles" && method === "GET") {
       return ETAPAS_SERVICIO_LOCAL;
     }
@@ -221,7 +226,9 @@ const ETAPAS_SERVICIO_LOCAL = [
         if (idCliente) lista = lista.filter((s) => String(s.id_cliente) === idCliente);
         if (status) lista = lista.filter((s) => s.status === status);
         const ctx = await contextoRelaciones();
-        return lista.map((x) => servicioCompleto(x, ctx)).sort((a, b) => b.id_servicio - a.id_servicio);
+        const orden = lista.map((x) => servicioCompleto(x, ctx)).sort((a, b) => b.id_servicio - a.id_servicio);
+        const limite = Number(params.get("limite")) || orden.length;
+        return orden.slice(0, limite);
       }
       if (method === "POST") {
         const etapaInicial = body.es_garantia ? "garantia" : "en_proceso";
@@ -815,6 +822,14 @@ async function colInsertarConIdFijo(coleccion, id, registro) {
     };
   }
   if (seg[0] === "dashboard" && seg[1] === "proximos-servicios") return [];
+  if (seg[0] === "dashboard" && seg[1] === "refacciones-bajo-stock-top") {
+    const soloBajos = params.get("solo_bajos") === "true";
+    return (await colGetAll("refacciones"))
+      .filter((r) => !soloBajos || (r.cantidad_refaccion ?? 0) <= (r.umbral_naranja ?? 4))
+      .sort((a, b) => (a.cantidad_refaccion ?? 0) - (b.cantidad_refaccion ?? 0))
+      .slice(0, Number(params.get("limite")) || 8)
+      .map((r) => ({ ...r, nombre: r.nombre_refaccion, stock: r.cantidad_refaccion }));
+  }
   if (seg[0] === "dashboard" && seg[1] === "servicios-mensuales") {
     const servicios = await colGetAll("servicios");
     const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];

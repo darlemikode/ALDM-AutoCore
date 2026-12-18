@@ -7,6 +7,7 @@ const Seguimiento = lazy(() => import("./pages/Seguimiento"));
 const Domicilio = lazy(() => import("./pages/Domicilio"));
 const Domicilios = lazy(() => import("./pages/Domicilios"));
 const EstablecerPassword = lazy(() => import("./pages/EstablecerPassword"));
+const CorreoEnlace = lazy(() => import("./pages/CorreoEnlace"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Clientes = lazy(() => import("./pages/Clientes"));
 const Vehiculos = lazy(() => import("./pages/Vehiculos"));
@@ -68,6 +69,8 @@ export default function App() {
       <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/establecer-password" element={<EstablecerPassword />} />
+      <Route path="/correo/confirmar" element={<CorreoEnlace />} />
+      <Route path="/correo/revertir" element={<CorreoEnlace />} />
       <Route path="/seguimiento/:token" element={<Seguimiento />} />
       <Route path="/domicilio/:token" element={<Domicilio />} />
       <Route

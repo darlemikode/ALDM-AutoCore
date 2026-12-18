@@ -34,6 +34,10 @@ else:
         pool_timeout=30,
     )
 
+from .rendimiento import instalar as _instalar_medicion  # noqa: E402
+
+_instalar_medicion(engine)  # cuenta consultas y tiempo en la base por petición (panel Rendimiento)
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 

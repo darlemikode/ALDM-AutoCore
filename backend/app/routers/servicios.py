@@ -155,19 +155,27 @@ def _calcular_alertas_stock(servicio: models.Servicio, db: Session) -> list[dict
     return alertas
 
 
+def _con_relaciones(query, colecciones=selectinload):
+    """Todo lo que se serializa de una orden, en un número fijo de consultas (sin esto cada orden
+    disparaba consultas extra por historial de etapas y tipos de mantenimiento). Para listas, las
+    colecciones van con selectinload (una consulta cada una, sin multiplicar filas); para una sola
+    orden, joinedload (todo en una consulta: menos viajes a la base)."""
+    vehiculo = joinedload(models.Servicio.vehiculo)
+    return query.options(
+        colecciones(models.Servicio.detalles),
+        colecciones(models.Servicio.abonos),
+        colecciones(models.Servicio.historial_etapas),
+        colecciones(models.Servicio.tipos_mantenimiento),
+        joinedload(models.Servicio.cliente),
+        vehiculo.joinedload(models.Vehiculo.marca),
+        vehiculo.joinedload(models.Vehiculo.modelo),
+        vehiculo.joinedload(models.Vehiculo.color),
+    )
+
+
 def _get_servicio_o_404(db: Session, servicio_id: int) -> models.Servicio:
     servicio = (
-        db.query(models.Servicio)
-        .options(
-            joinedload(models.Servicio.detalles),
-            joinedload(models.Servicio.abonos),
-            joinedload(models.Servicio.cliente),
-            joinedload(models.Servicio.vehiculo).joinedload(models.Vehiculo.marca),
-            joinedload(models.Servicio.vehiculo).joinedload(models.Vehiculo.modelo),
-            joinedload(models.Servicio.vehiculo).joinedload(models.Vehiculo.color),
-            joinedload(models.Servicio.historial_etapas),
-            joinedload(models.Servicio.tipos_mantenimiento),
-        )
+        _con_relaciones(db.query(models.Servicio), joinedload)
         .filter(models.Servicio.id_servicio == servicio_id)
         .first()
     )
@@ -220,17 +228,7 @@ def listar(
     db: Session = Depends(get_db),
     user=Depends(require_permission("servicios.ver")),
 ):
-    # Colecciones con selectinload (una consulta extra cada una) en vez de
-    # joinedload: evita multiplicar filas (detalles x abonos) en la consulta.
-    query = db.query(models.Servicio).options(
-        selectinload(models.Servicio.detalles),
-        selectinload(models.Servicio.abonos),
-        joinedload(models.Servicio.cliente),
-        # marca/modelo/color del vehículo se serializan en cada orden: se traen juntos (evita N+1)
-        joinedload(models.Servicio.vehiculo).joinedload(models.Vehiculo.marca),
-        joinedload(models.Servicio.vehiculo).joinedload(models.Vehiculo.modelo),
-        joinedload(models.Servicio.vehiculo).joinedload(models.Vehiculo.color),
-    )
+    query = _con_relaciones(db.query(models.Servicio))
     if status:
         query = query.filter(models.Servicio.status == status)
     if id_cliente:

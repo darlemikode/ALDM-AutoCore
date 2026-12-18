@@ -1816,3 +1816,13 @@ class EtiquetasIn(BaseModel):
     formato: str = "50x25"  # 50x25 (rollo térmico) | 60x40 | carta (hoja de 3x10)
     mostrar_precio: bool = True
 
+
+
+class CambioCorreoIn(BaseModel):
+    correo_nuevo: EmailStr
+    password: str
+    codigo: Optional[str] = None  # verificación en dos pasos, si la tiene activa
+
+
+class TokenCorreoIn(BaseModel):
+    token: str

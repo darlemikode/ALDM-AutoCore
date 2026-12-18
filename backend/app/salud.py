@@ -80,8 +80,11 @@ def errores_recientes(minutos: int = 15) -> int | None:
 def nivel_de(api: dict, bd: dict | None) -> str:
     if bd is not None and not bd["ok"]:
         return "caido"
-    tasa = (api["err5xx_5m"] / api["req_5m"]) if api["req_5m"] >= 20 else 0
-    if tasa > 0.05 or api["p95_ms"] > 2500 or (bd is not None and bd["ms"] > 1500):
+    # Con poco tráfico una sola petición lenta (un PDF, una foto) dispararía la alerta: se exigen 20 en 5 min
+    suficiente = api["req_5m"] >= 20
+    tasa = api["err5xx_5m"] / api["req_5m"] if suficiente else 0
+    lento = suficiente and api["p95_ms"] > 2500
+    if tasa > 0.05 or lento or (bd is not None and bd["ms"] > 1500):
         return "degradado"
     return "ok"
 
