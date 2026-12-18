@@ -144,6 +144,9 @@ async def cabeceras_seguridad(request: Request, call_next):
 @app.middleware("http")
 async def avisar_cambios_globales(request: Request, call_next):
     response = await call_next(request)
+    if request.method in _METODOS_QUE_CAMBIAN and 200 <= response.status_code < 300:
+        from . import cache_taller
+        cache_taller.invalidar(getattr(request.state, "id_taller", None))  # el panel vuelve a calcular sus totales
     try:
         if (
             request.method in _METODOS_QUE_CAMBIAN

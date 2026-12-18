@@ -28,7 +28,9 @@ else:
     engine = create_engine(
         DATABASE_URL,
         pool_pre_ping=True,
-        pool_size=int(os.getenv("DB_POOL_SIZE", "5")),
+        # 10 conexiones se quedan abiertas: abrir una nueva contra Azure SQL tarda ~1 s, y el panel
+        # pide ~10 cosas a la vez. Las de "overflow" se cierran al devolverse, por eso conviene que sean pocas.
+        pool_size=int(os.getenv("DB_POOL_SIZE", "10")),
         max_overflow=int(os.getenv("DB_MAX_OVERFLOW", "5")),
         pool_recycle=1800,
         pool_timeout=30,

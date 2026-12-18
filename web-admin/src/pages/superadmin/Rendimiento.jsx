@@ -72,11 +72,11 @@ export default function Rendimiento() {
       <div className="panel">
         <div className="sa-titulo-fila">
           <h2 className="sa-titulo">Dónde se va el tiempo</h2>
-          <span className="sa-sub">Ordenado por tiempo total perdido. Muchas consultas o mucho tiempo en la base = optimizar la consulta.</span>
+          <span className="sa-sub">Ordenado por tiempo total perdido. Muchas consultas o mucho tiempo en la base = optimizar la consulta; mucho en "Conexión" = se están abriendo conexiones nuevas; si nada de eso explica el tiempo, la petición esperó su turno en el servidor.</span>
         </div>
         <div className="sa-tabla">
           <table>
-            <thead><tr><th>Ruta</th><th className="num">Veces</th><th className="num">Promedio</th><th className="num">Máximo</th><th className="num">Consultas</th><th className="num">En la base</th></tr></thead>
+            <thead><tr><th>Ruta</th><th className="num">Veces</th><th className="num">Promedio</th><th className="num">Máximo</th><th className="num">Consultas</th><th className="num">En la base</th><th className="num" title="Tiempo abriendo conexiones nuevas a la base">Conexión</th></tr></thead>
             <tbody>
               {d.rutas.map((r) => (
                 <tr key={r.metodo + r.ruta}>
@@ -86,6 +86,7 @@ export default function Rendimiento() {
                   <td className="num">{seg(r.max_ms)}</td>
                   <td className="num">{r.prom_consultas}</td>
                   <td className="num">{seg(r.prom_ms_bd)} <span className="sa-sub">({r.prom_ms ? Math.round((r.prom_ms_bd / r.prom_ms) * 100) : 0}%)</span></td>
+                  <td className="num">{r.prom_ms_conexion ? seg(r.prom_ms_conexion) : "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -101,7 +102,7 @@ export default function Rendimiento() {
         </div>
         <div className="sa-tabla">
           <table>
-            <thead><tr><th>Fecha</th><th>Ruta</th><th className="num">Tiempo</th><th className="num">Consultas</th><th className="num">En la base</th><th>Taller</th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Ruta</th><th className="num">Tiempo</th><th className="num">Consultas</th><th className="num">En la base</th><th className="num">Conexión</th><th>Taller</th></tr></thead>
             <tbody>
               {d.ultimas.map((p) => (
                 <tr key={p.id}>
@@ -110,6 +111,7 @@ export default function Rendimiento() {
                   <td className="num"><span className={`badge ${tono(p.ms)}`}>{seg(p.ms)}</span></td>
                   <td className="num">{p.consultas ?? "—"}</td>
                   <td className="num">{p.ms_bd != null ? seg(p.ms_bd) : "—"}</td>
+                  <td className="num">{p.conexiones ? `${p.conexiones} · ${seg(p.ms_conexion)}` : "—"}</td>
                   <td className="sa-sub">{p.taller || "—"}</td>
                 </tr>
               ))}
