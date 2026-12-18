@@ -2988,7 +2988,8 @@ form div:has(> .select-with-add :user-invalid) > label {
    jerarquía clara y una elevación suave al pasar el cursor — nada de gris plano. */
 .kanban-tarjeta { position: relative; background: var(--paper-100); border: 1px solid var(--ink-300); border-radius: 13px; padding: 12px 13px 12px 15px;
   cursor: grab; box-shadow: 0 1px 2px rgba(20,24,28,.06), 0 1px 1px rgba(20,24,28,.04);
-  transition: transform .14s ease, box-shadow .14s ease, opacity .12s; overflow: hidden; }
+  transition: transform .14s ease, box-shadow .14s ease, opacity .12s; overflow: hidden;
+  flex-shrink: 0; /* con muchas órdenes la columna hace scroll; sin esto las tarjetas se aplastaban */ }
 .kanban-tarjeta::before { content: ""; position: absolute; top: 0; left: 0; bottom: 0; width: 4px; background: var(--c, var(--petrol-500)); }
 .kanban-tarjeta:hover { transform: translateY(-3px); box-shadow: 0 4px 10px rgba(20,24,28,.08), 0 14px 28px color-mix(in srgb, var(--c) 16%, rgba(20,24,28,.1)); }
 .kanban-tarjeta.arrastrando { opacity: .4; }
