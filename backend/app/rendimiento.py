@@ -21,11 +21,12 @@ _medicion: contextvars.ContextVar[dict | None] = contextvars.ContextVar("medicio
 
 def normalizar(ruta: str) -> str:
     ruta = re.sub(r"/\d+(?=/|$)", "/{id}", ruta)
-    return re.sub(r"/[A-Za-z0-9_\-]{20,}(?=/|$)", "/{token}", ruta)[:200]
+    # Token: 20+ caracteres con al menos un dígito (así "refacciones-bajo-stock-top" no se confunde)
+    return re.sub(r"/(?=[A-Za-z_\-]*\d)[A-Za-z0-9_\-]{20,}(?=/|$)", "/{token}", ruta)[:200]
 
 
 def iniciar() -> dict:
-    m = {"consultas": 0, "ms_bd": 0.0}
+    m = {"consultas": 0, "ms_bd": 0.0, "conexiones": 0, "ms_conexion": 0.0}
     _medicion.set(m)
     return m
 
@@ -35,6 +36,18 @@ def instalar(engine) -> None:
     @event.listens_for(engine, "before_cursor_execute")
     def _antes(conn, cursor, statement, params, context, executemany):
         conn.info["_t_consulta"] = time.perf_counter()
+
+    # Conexiones nuevas a la base (abrir una contra Azure SQL es caro): cuántas y cuánto tardaron
+    @event.listens_for(engine, "do_connect")
+    def _antes_de_conectar(dialect, conn_rec, cargs, cparams):
+        conn_rec.info["_t_conexion"] = time.perf_counter()
+
+    @event.listens_for(engine, "connect")
+    def _conectado(dbapi_conn, conn_rec):
+        m = _medicion.get()
+        if m is not None:
+            m["conexiones"] += 1
+            m["ms_conexion"] += (time.perf_counter() - conn_rec.info.pop("_t_conexion", time.perf_counter())) * 1000
 
     @event.listens_for(engine, "after_cursor_execute")
     def _despues(conn, cursor, statement, params, context, executemany):
@@ -64,6 +77,7 @@ def registrar(request, status: int, ms: float, medicion: dict) -> None:
     datos = {
         "fecha": datetime.utcnow(), "metodo": request.method, "ruta": normalizar(ruta), "ruta_real": ruta[:255],
         "status": status, "ms": int(ms), "consultas": medicion["consultas"], "ms_bd": int(medicion["ms_bd"]),
+        "conexiones": medicion["conexiones"], "ms_conexion": int(medicion["ms_conexion"]),
         "id_taller": getattr(request.state, "id_taller", None),
     }
     asyncio.get_event_loop().run_in_executor(None, _guardar, datos)

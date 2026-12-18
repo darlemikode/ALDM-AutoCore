@@ -5818,3 +5818,25 @@ table { border-spacing: 0 10px; }
 .rend-periodos { display: flex; gap: 6px; flex-wrap: wrap; }
 .rend-ruta { font-size: 12.5px; word-break: break-all; }
 .sa-grafica-barra.rend-barra-alta { background: var(--red-600, #d40000); }
+
+/* Órdenes de servicio: filtros (fechas, cliente, vehículo, responsable) */
+.ord-filtros-btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ord-filtros-btn.activo { border-color: var(--petrol-500); color: var(--petrol-600); }
+.ord-filtros { margin-bottom: 14px; border: 1px solid var(--contorno, var(--ink-300)); border-radius: 14px; background: var(--paper-100); overflow: hidden; }
+.ord-filtros-grid { display: grid; grid-template-columns: minmax(300px, 1.4fr) repeat(2, minmax(200px, 1fr)) minmax(170px, .8fr); gap: 14px 16px; padding: 16px; align-items: start; }
+.ord-filtro { display: flex; flex-direction: column; min-width: 0; }
+.ord-filtro .field { margin: 0; }
+.ord-filtro > label, .ord-filtro .field > label { display: block; font-size: 12px; font-weight: 700; color: var(--ink-500); text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px; line-height: 1.2; }
+/* Todos los controles a la misma altura */
+.ord-filtros .selfecha-boton, .ord-filtros .buscador-select input, .ord-filtro > select { height: 44px; min-height: 44px; box-sizing: border-box; font-size: 15px; }
+.ord-filtro > select { width: 100%; }
+.ord-fechas { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.ord-fechas .selfecha-boton { width: 100%; }
+.ord-fechas-a { font-size: 13px; color: var(--ink-500); }
+.ord-filtros-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--contorno, var(--ink-300)); background: color-mix(in srgb, var(--paper-0) 50%, transparent); }
+.ord-filtros-atajos { display: flex; gap: 8px; flex-wrap: wrap; }
+.ord-filtros-limpiar { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; font-size: 15px; font-weight: 700; border-radius: 10px;
+  border: 1.5px solid var(--red-600, #d40000); color: var(--red-600, #d40000); background: color-mix(in srgb, var(--red-600, #d40000) 8%, transparent); cursor: pointer; }
+.ord-filtros-limpiar:hover { background: var(--red-600, #d40000); color: #fff; }
+@media (max-width: 1100px) { .ord-filtros-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .ord-filtros-grid { grid-template-columns: 1fr; } .ord-filtros-limpiar { width: 100%; justify-content: center; } }

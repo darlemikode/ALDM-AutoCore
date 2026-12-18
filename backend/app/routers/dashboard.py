@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from .. import models, schemas
+from .. import cache_taller, models, schemas
 from ..database import get_db
 from ..security import get_current_user, require_permission
 
@@ -29,6 +29,7 @@ def solicitudes_pendientes(db: Session = Depends(get_db), user=Depends(get_curre
 
 
 @router.get("/resumen")
+@cache_taller.guardar
 def resumen(db: Session = Depends(get_db), user=Depends(get_current_user)):
     hoy = datetime.utcnow()
     inicio_mes = hoy.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
@@ -93,6 +94,7 @@ def resumen(db: Session = Depends(get_db), user=Depends(get_current_user)):
 
 
 @router.get("/servicios-por-estado")
+@cache_taller.guardar
 def servicios_por_estado(db: Session = Depends(get_db), user=Depends(get_current_user)):
     """Conteo de órdenes agrupadas por estado, para la gráfica de pastel/barras."""
     filas = (
@@ -109,6 +111,7 @@ def servicios_por_estado(db: Session = Depends(get_db), user=Depends(get_current
 
 
 @router.get("/servicios-mensuales")
+@cache_taller.guardar
 def servicios_mensuales(meses: int = 6, db: Session = Depends(get_db), user=Depends(get_current_user)):
     """Órdenes e ingresos (subtotal + IVA) por mes, para la gráfica de tendencia."""
     hoy = datetime.utcnow()
@@ -149,6 +152,7 @@ def servicios_mensuales(meses: int = 6, db: Session = Depends(get_db), user=Depe
 
 
 @router.get("/refacciones-bajo-stock-top")
+@cache_taller.guardar
 def refacciones_bajo_stock_top(limite: int = 8, solo_bajos: bool = False, db: Session = Depends(get_db), user=Depends(get_current_user)):
     """Las N refacciones con menor stock (gráfica de inventario). solo_bajos: solo las que están en su
     mínimo o debajo (umbral naranja), así la app no baja el catálogo completo para calcularlo."""
@@ -164,6 +168,7 @@ def refacciones_bajo_stock_top(limite: int = 8, solo_bajos: bool = False, db: Se
 
 # --- Recordatorios de servicio recurrente ------------------------------------
 @router.get("/proximos-servicios", response_model=list[schemas.ProximoServicioOut])
+@cache_taller.guardar
 def proximos_servicios(dias_umbral: int = 150, db: Session = Depends(get_db), user=Depends(get_current_user)):
     """Clientes que ya llevan `dias_umbral` días o más sin volver desde su
     último servicio entregado — candidatos a un recordatorio de "ya te toca

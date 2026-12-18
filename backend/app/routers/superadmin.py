@@ -795,7 +795,7 @@ def ver_rendimiento(horas: int = 24, db: Session = Depends(get_db_global), user=
     P = models.PeticionLenta
     desde = datetime.utcnow() - timedelta(hours=horas)
     rutas = (
-        db.query(P.metodo, P.ruta, func.count(P.id_peticion), func.avg(P.ms), func.max(P.ms), func.avg(P.consultas), func.avg(P.ms_bd), func.sum(P.ms))
+        db.query(P.metodo, P.ruta, func.count(P.id_peticion), func.avg(P.ms), func.max(P.ms), func.avg(P.consultas), func.avg(P.ms_bd), func.sum(P.ms), func.avg(P.ms_conexion))
         .filter(P.fecha >= desde)
         .group_by(P.metodo, P.ruta)
         .order_by(func.sum(P.ms).desc())
@@ -828,11 +828,13 @@ def ver_rendimiento(horas: int = 24, db: Session = Depends(get_db_global), user=
         "total": db.query(func.count(P.id_peticion)).filter(P.fecha >= desde).scalar() or 0,
         "max_ms": db.query(func.max(P.ms)).filter(P.fecha >= desde).scalar() or 0,
         "rutas": [{"metodo": m, "ruta": r, "veces": n, "prom_ms": int(prom or 0), "max_ms": mx or 0,
-                   "prom_consultas": round(float(pc or 0), 1), "prom_ms_bd": int(pb or 0), "total_ms": int(tot or 0)}
-                  for m, r, n, prom, mx, pc, pb, tot in rutas],
+                   "prom_consultas": round(float(pc or 0), 1), "prom_ms_bd": int(pb or 0), "total_ms": int(tot or 0),
+                   "prom_ms_conexion": int(pcx or 0)}
+                  for m, r, n, prom, mx, pc, pb, tot, pcx in rutas],
         "serie": serie,
         "ultimas": [{"id": p.id_peticion, "fecha": p.fecha.isoformat(), "metodo": p.metodo, "ruta": p.ruta_real or p.ruta,
                      "status": p.status, "ms": p.ms, "consultas": p.consultas, "ms_bd": p.ms_bd,
+                     "conexiones": p.conexiones, "ms_conexion": p.ms_conexion,
                      "taller": talleres.get(p.id_taller)} for p in ultimas],
     }
 

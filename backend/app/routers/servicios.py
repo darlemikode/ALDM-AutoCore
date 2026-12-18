@@ -1,5 +1,5 @@
 import io
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile
@@ -210,17 +210,41 @@ def _sincronizar_pagado(db: Session, servicio_id: int) -> None:
     db.commit()
 
 
+class FiltrosOrden:
+    """Filtros de la lista de órdenes (los mismos para la lista y para los conteos)."""
+    def __init__(
+        self,
+        id_cliente: Optional[int] = None,
+        id_vehiculo: Optional[int] = None,
+        id_empleado: Optional[int] = None,
+        desde: Optional[date] = Query(None, description="fecha de entrada desde (AAAA-MM-DD)"),
+        hasta: Optional[date] = Query(None, description="fecha de entrada hasta, inclusive"),
+    ):
+        S = models.Servicio
+        condiciones = [
+            (id_cliente, lambda v: S.id_cliente == v),
+            (id_vehiculo, lambda v: S.id_vehiculo == v),
+            (id_empleado, lambda v: S.id_empleado_responsable == v),
+            (desde, lambda v: S.fecha_entrada_servicio >= datetime.combine(v, datetime.min.time())),
+            (hasta, lambda v: S.fecha_entrada_servicio < datetime.combine(v + timedelta(days=1), datetime.min.time())),
+        ]
+        self.criterios = [crear(valor) for valor, crear in condiciones if valor is not None]
+
+    def aplicar(self, query):
+        return query.filter(*self.criterios) if self.criterios else query
+
+
 @router.get("/conteo")
-def conteo_por_status(db: Session = Depends(get_db), user=Depends(require_permission("servicios.ver"))):
+def conteo_por_status(filtros: FiltrosOrden = Depends(), db: Session = Depends(get_db), user=Depends(require_permission("servicios.ver"))):
     """Cuántas órdenes hay por status, sin traerlas (la pantalla carga solo las abiertas y las demás por bloques)."""
-    filas = db.query(models.Servicio.status, func.count(models.Servicio.id_servicio)).group_by(models.Servicio.status).all()
+    filas = filtros.aplicar(db.query(models.Servicio.status, func.count(models.Servicio.id_servicio))).group_by(models.Servicio.status).all()
     return {(st or "abierto"): n for st, n in filas}
 
 
 @router.get("/", response_model=list[schemas.ServicioCompletoOut])
 def listar(
     status: Optional[str] = None,
-    id_cliente: Optional[int] = None,
+    filtros: FiltrosOrden = Depends(),
     solo_sin_pagar: bool = False,
     q: Optional[str] = None,
     limite: Optional[int] = Query(None, ge=1, le=2000),
@@ -228,11 +252,9 @@ def listar(
     db: Session = Depends(get_db),
     user=Depends(require_permission("servicios.ver")),
 ):
-    query = _con_relaciones(db.query(models.Servicio))
+    query = filtros.aplicar(_con_relaciones(db.query(models.Servicio)))
     if status:
         query = query.filter(models.Servicio.status == status)
-    if id_cliente:
-        query = query.filter(models.Servicio.id_cliente == id_cliente)
     if solo_sin_pagar:
         query = query.filter(models.Servicio.pagado == False)
     if q and q.strip():

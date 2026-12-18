@@ -1673,4 +1673,6 @@ class PeticionLenta(Base):
     ms = Column(Integer, nullable=False)
     consultas = Column(Integer, nullable=True)  # consultas SQL que hizo la petición
     ms_bd = Column(Integer, nullable=True)  # tiempo total en la base
+    conexiones = Column(Integer, nullable=True)  # conexiones nuevas que tuvo que abrir
+    ms_conexion = Column(Integer, nullable=True)  # tiempo abriendo esas conexiones
     id_taller = Column(Integer, nullable=True)

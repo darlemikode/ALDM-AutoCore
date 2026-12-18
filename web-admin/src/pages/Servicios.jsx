@@ -15,6 +15,8 @@ import { Icono } from "../components/Icono";
 import { contiene } from "../lib/texto";
 
 import { Skeleton } from "../components/Skeleton";
+import BuscadorSelect from "../components/BuscadorSelect";
+import SelectorFecha from "../components/SelectorFecha";
 const STATUS_BADGE = {
   abierto: "badge-petrol",
   cerrado: "badge-teal",
@@ -108,16 +110,28 @@ export default function Servicios() {
   // Se usan refs porque la suscripción a actualizaciones en vivo conserva la primera versión de esta función.
   const BLOQUE = 40;
   const qRef = useRef("");
+  // Filtros (se aplican en el servidor, también a los conteos)
+  const FILTROS_VACIOS = { desde: "", hasta: "", id_cliente: "", id_vehiculo: "", id_empleado: "" };
+  const [filtros, setFiltros] = useState(FILTROS_VACIOS);
+  const [verFiltros, setVerFiltros] = useState(false);
+  const [opc, setOpc] = useState({ clientes: [], vehiculos: [], empleados: [] });
+  const filtrosRef = useRef(filtros);
+  const conFiltros = (prefijo) => {
+    const p = new URLSearchParams(Object.entries(filtrosRef.current).filter(([, v]) => v));
+    return p.toString() ? `${prefijo}${p}` : "";
+  };
+  const nFiltros = Object.values(filtros).filter(Boolean).length;
   const cargadas = useRef({ cerrado: BLOQUE, cancelado: BLOQUE });
   const [totales, setTotales] = useState({ abierto: 0, cerrado: 0, cancelado: 0 });
   const [cargandoMas, setCargandoMas] = useState(false);
   async function load() {
     const busca = qRef.current.trim() ? `&q=${encodeURIComponent(qRef.current.trim())}` : "";
+    const f = conFiltros("&");
     const [ab, ce, ca, tot] = await Promise.all([
-      api.get("/servicios/?status=abierto"),
-      api.get(`/servicios/?status=cerrado&limite=${cargadas.current.cerrado}${busca}`),
-      api.get(`/servicios/?status=cancelado&limite=${cargadas.current.cancelado}${busca}`),
-      api.get("/servicios/conteo"),
+      api.get(`/servicios/?status=abierto${f}`),
+      api.get(`/servicios/?status=cerrado&limite=${cargadas.current.cerrado}${busca}${f}`),
+      api.get(`/servicios/?status=cancelado&limite=${cargadas.current.cancelado}${busca}${f}`),
+      api.get(`/servicios/conteo${conFiltros("?")}`),
     ]);
     setServicios([...ab, ...ce, ...ca]);
     setTotales({ abierto: 0, cerrado: 0, cancelado: 0, ...tot });
@@ -129,7 +143,7 @@ export default function Servicios() {
     try {
       const busca = qRef.current.trim() ? `&q=${encodeURIComponent(qRef.current.trim())}` : "";
       const yaTengo = servicios.filter((x) => x.status === st).length;
-      const mas = await api.get(`/servicios/?status=${st}&limite=${BLOQUE}&offset=${yaTengo}${busca}`);
+      const mas = await api.get(`/servicios/?status=${st}&limite=${BLOQUE}&offset=${yaTengo}${busca}${conFiltros("&")}`);
       cargadas.current[st] = yaTengo + mas.length;
       setServicios((prev) => [...prev, ...mas.filter((m) => !prev.some((p) => p.id_servicio === m.id_servicio))]);
     } finally { setCargandoMas(false); }
@@ -138,11 +152,33 @@ export default function Servicios() {
   // Al escribir en el buscador, las finalizadas/canceladas se buscan en el servidor (no solo entre las cargadas)
   useEffect(() => {
     qRef.current = q;
+    filtrosRef.current = filtros;
     cargadas.current = { cerrado: BLOQUE, cancelado: BLOQUE };
     const t = setTimeout(() => { load(); }, q ? 300 : 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+  }, [q, filtros]);
+
+  // Opciones de los filtros: se piden solo al abrir el panel (clientes y empleados) o al elegir cliente (vehículos)
+  useEffect(() => {
+    if (!verFiltros || opc.clientes.length) return;
+    Promise.all([api.get("/clientes/?solo_activos=true").catch(() => []), api.get("/empleados/").catch(() => [])])
+      .then(([clientesF, empleadosF]) => setOpc((o) => ({ ...o, clientes: clientesF, empleados: empleadosF })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [verFiltros]);
+  useEffect(() => {
+    if (!filtros.id_cliente) { setOpc((o) => ({ ...o, vehiculos: [] })); return; }
+    api.get(`/vehiculos/?id_cliente=${filtros.id_cliente}`).then((v) => setOpc((o) => ({ ...o, vehiculos: v }))).catch(() => {});
+  }, [filtros.id_cliente]);
+
+  const cambiarFiltro = (cambios) => setFiltros((f) => ({ ...f, ...cambios }));
+  const aTexto = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const ATAJOS_FECHA = [["hoy", "Hoy"], ["semana", "Esta semana"], ["mes", "Este mes"], ["30", "Últimos 30 días"]];
+  function rangoAtajo(tipo) {
+    const hoy = new Date();
+    const inicio = { hoy, semana: new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - ((hoy.getDay() + 6) % 7)), mes: new Date(hoy.getFullYear(), hoy.getMonth(), 1), "30": new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 29) }[tipo];
+    return { desde: aTexto(inicio), hasta: aTexto(hoy) };
+  }
 
   useActualizacionGlobal("servicios", load);
 
@@ -532,7 +568,58 @@ export default function Servicios() {
       <div className={`panel ${vista === "kanban" ? "panel-kanban" : ""}`}>
         <div className="toolbar">
           <input className="search-input" placeholder="Buscar por orden, cliente, vehículo o placas…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <button type="button" className={`btn btn-secondary ord-filtros-btn${nFiltros ? " activo" : ""}`} aria-expanded={verFiltros} onClick={() => setVerFiltros((v) => !v)}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" /></svg>
+            Filtros{nFiltros ? ` (${nFiltros})` : ""}
+          </button>
         </div>
+
+        {verFiltros && (
+          <div className="ord-filtros">
+            <div className="ord-filtros-grid">
+              <div className="ord-filtro">
+                <label>Fecha de entrada</label>
+                <div className="ord-fechas">
+                  <SelectorFecha value={filtros.desde} max={filtros.hasta || undefined} placeholder="Desde" onChange={(v) => cambiarFiltro({ desde: v || "" })} />
+                  <span className="ord-fechas-a">a</span>
+                  <SelectorFecha value={filtros.hasta} min={filtros.desde || undefined} placeholder="Hasta" onChange={(v) => cambiarFiltro({ hasta: v || "" })} />
+                </div>
+              </div>
+              <div className="ord-filtro">
+                <BuscadorSelect label="Cliente" placeholder="Todos los clientes" vacio="Sin clientes"
+                  opciones={opc.clientes.map((c) => ({ value: c.id_cliente, label: `${c.nombre_cliente} ${c.paterno_cliente || ""}`.trim(), sub: [c.numero_cuenta, c.telefono1].filter(Boolean).join(" · ") }))}
+                  value={filtros.id_cliente} onChange={(v) => cambiarFiltro({ id_cliente: v || "", id_vehiculo: "" })} />
+              </div>
+              <div className="ord-filtro">
+                <BuscadorSelect label="Vehículo" placeholder={filtros.id_cliente ? "Todos sus vehículos" : "Elige primero un cliente"} disabled={!filtros.id_cliente}
+                  vacio="Este cliente no tiene vehículos"
+                  opciones={opc.vehiculos.map((v) => ({ value: v.id_vehiculo, label: [v.marca?.nombre_marca, v.modelo?.nombre_modelo].filter(Boolean).join(" ") || "Vehículo", sub: v.placas_vehiculo || "Sin placas" }))}
+                  value={filtros.id_vehiculo} onChange={(v) => cambiarFiltro({ id_vehiculo: v || "" })} />
+              </div>
+              <div className="ord-filtro">
+                <label>Responsable</label>
+                <select value={filtros.id_empleado} onChange={(e) => cambiarFiltro({ id_empleado: e.target.value })}>
+                  <option value="">Todos</option>
+                  {opc.empleados.map((e) => <option key={e.id_empleado} value={e.id_empleado}>{`${e.nombre} ${e.paterno || ""}`.trim()}</option>)}
+                </select>
+              </div>
+            </div>
+            <div className="ord-filtros-pie">
+              <div className="ord-filtros-atajos">
+                {ATAJOS_FECHA.map(([k, t]) => {
+                  const r = rangoAtajo(k);
+                  const activo = filtros.desde === r.desde && filtros.hasta === r.hasta;
+                  return <button key={k} type="button" className={`chip-rango${activo ? " activo" : ""}`} onClick={() => cambiarFiltro(activo ? { desde: "", hasta: "" } : r)}>{t}</button>;
+                })}
+              </div>
+              {nFiltros > 0 && (
+                <button type="button" className="btn ord-filtros-limpiar" onClick={() => setFiltros(FILTROS_VACIOS)}>
+                  <span aria-hidden="true">✕</span> Quitar filtros ({nFiltros})
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="cat-chips">
           {OPCIONES_ESTATUS.map((op) => (
@@ -545,7 +632,7 @@ export default function Servicios() {
         {loading ? (
           <Skeleton filas={6} />
         ) : (vista === "kanban" ? filtradosKanban : filtrados).length === 0 ? (
-          <div className="empty-state">{q.trim() ? "Ninguna orden coincide con la búsqueda." : "No hay órdenes de servicio con este filtro."}</div>
+          <div className="empty-state">{q.trim() || nFiltros ? "Ninguna orden coincide con la búsqueda o los filtros." : "No hay órdenes de servicio con este filtro."}</div>
         ) : vista === "kanban" ? (
           <div className="kanban-tablero">
             {KANBAN_COLUMNAS.map((col) => {
