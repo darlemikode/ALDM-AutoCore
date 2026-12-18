@@ -1636,3 +1636,41 @@ def _mayusculas_modelo(mapper, connection, target):
 for _evento in ("before_insert", "before_update"):
     _sa_event.listen(VehiculoMarca, _evento, _mayusculas_marca)
     _sa_event.listen(VehiculoModelo, _evento, _mayusculas_modelo)
+
+
+class CambioCorreo(Base):
+    """Solicitud de cambio del correo de acceso de un Usuario (global, sin taller).
+    El cambio solo se aplica al confirmar el enlace enviado al correo NUEVO; el correo
+    ANTERIOR recibe un aviso con enlace para cancelar o revertir (7 días). Los tokens
+    se guardan solo como hash SHA-256."""
+    __tablename__ = "cambios_correo"
+
+    id_cambio = Column(Integer, primary_key=True, index=True)
+    id_usuario = Column(Integer, ForeignKey("usuarios.id_usuario"), nullable=False, index=True)
+    correo_anterior = Column(String(120), nullable=True)
+    correo_nuevo = Column(String(120), nullable=False)
+    token_confirmar = Column(String(64), nullable=False, index=True)
+    token_revertir = Column(String(64), nullable=True, index=True)
+    estado = Column(String(15), nullable=False, default="pendiente")  # pendiente | aplicado | revertido | cancelado
+    id_solicitante = Column(Integer, nullable=True)  # quién lo pidió (el mismo usuario o un administrador)
+    creado = Column(DateTime, default=datetime.utcnow)
+    expira_confirmar = Column(DateTime, nullable=False)
+    aplicado_en = Column(DateTime, nullable=True)
+    expira_revertir = Column(DateTime, nullable=True)
+
+
+class PeticionLenta(Base):
+    """Peticiones de la API que tardaron más de LENTA_MS (1 s por omisión). Global (sin taller):
+    solo la ve el súper admin en Rendimiento. Se borran solas a los RENDIMIENTO_DIAS (30)."""
+    __tablename__ = "peticiones_lentas"
+
+    id_peticion = Column(Integer, primary_key=True, index=True)
+    fecha = Column(DateTime, default=datetime.utcnow, index=True)
+    metodo = Column(String(10), nullable=False)
+    ruta = Column(String(200), nullable=False, index=True)  # normalizada: /api/servicios/{id}
+    ruta_real = Column(String(255), nullable=True)
+    status = Column(Integer, nullable=True)
+    ms = Column(Integer, nullable=False)
+    consultas = Column(Integer, nullable=True)  # consultas SQL que hizo la petición
+    ms_bd = Column(Integer, nullable=True)  # tiempo total en la base
+    id_taller = Column(Integer, nullable=True)

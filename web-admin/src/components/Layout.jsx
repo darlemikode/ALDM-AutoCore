@@ -5,6 +5,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useUI } from "../context/UIContext";
 import ChangePasswordModal from "./ChangePasswordModal";
+import CambiarCorreoModal from "./CambiarCorreoModal";
 import PagarSuscripcion from "./PagarSuscripcion";
 import { api } from "../api";
 import { ICONOS, COLORES_ICONO } from "../iconos";
@@ -63,6 +64,7 @@ export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [changingPassword, setChangingPassword] = useState(false);
+  const [cambiandoCorreo, setCambiandoCorreo] = useState(false);
   const [avisoPassword, setAvisoPassword] = useState(false);
   const [passwordYaCambiada, setPasswordYaCambiada] = useState(false);
   const [pagando, setPagando] = useState(false);
@@ -262,6 +264,9 @@ export default function Layout() {
           <button className="logout-btn" onClick={() => setChangingPassword(true)} title="Cambiar contraseña">
             <Icono nombre="key" size={16} /> <span className="nav-link-texto">Cambiar contraseña</span>
           </button>
+          <button className="logout-btn" onClick={() => setCambiandoCorreo(true)} title="Cambiar correo de acceso">
+            <Icono nombre="mail" size={16} /> <span className="nav-link-texto">Cambiar correo</span>
+          </button>
           <button className="logout-btn" onClick={cerrarSesion} title="Cerrar sesión">
             <Icono nombre="log-out" size={16} /> <span className="nav-link-texto">Cerrar sesión</span>
           </button>
@@ -341,6 +346,7 @@ export default function Layout() {
         </div>,
         document.body
       )}
+      {cambiandoCorreo && <CambiarCorreoModal onClose={() => setCambiandoCorreo(false)} />}
       {changingPassword && <ChangePasswordModal precargada={user?.password_actual_sugerida || ""} onClose={() => setChangingPassword(false)} onChanged={() => setPasswordYaCambiada(true)} />}
       {pagando && <PagarSuscripcion onClose={() => setPagando(false)} />}
     </div>

@@ -87,16 +87,20 @@ async def limitar_tamano(request: Request, call_next):
 async def medir_salud(request: Request, call_next):
     """Anota estado y tiempo de cada petición de la API (en memoria) para /api/salud."""
     import time
-    from . import salud
+    from . import rendimiento, salud
     t0 = time.time()
+    medicion = rendimiento.iniciar()
     try:
         response = await call_next(request)
     except Exception:
         salud.registrar(500, (time.time() - t0) * 1000)
+        rendimiento.registrar(request, 500, (time.time() - t0) * 1000, medicion)
         raise
+    ms = (time.time() - t0) * 1000
     ruta = request.url.path
     if ruta.startswith("/api/") and ruta not in ("/api/salud", "/api/health"):
-        salud.registrar(response.status_code, (time.time() - t0) * 1000)
+        salud.registrar(response.status_code, ms)
+    rendimiento.registrar(request, response.status_code, ms, medicion)
     return response
 
 
@@ -233,19 +237,20 @@ async def iniciar_vigilante_salud():
 
 
 def _depurar_errores_viejos():
-    """La base Basic tiene 2 GB: borra la bitácora de errores técnicos con más de
-    ERRORES_DIAS días (90 por omisión). No toca la bitácora de auditoría."""
+    """La base Basic tiene 2 GB: borra los errores técnicos con más de ERRORES_DIAS días (90) y las
+    peticiones lentas con más de RENDIMIENTO_DIAS (30). No toca la bitácora de auditoría."""
     from datetime import datetime, timedelta
     from sqlalchemy import text
     from .database import engine
-    try:
-        dias = max(15, int(os.getenv("ERRORES_DIAS", "90")))
-        with engine.begin() as conn:
-            r = conn.execute(text("DELETE FROM errores_sistema WHERE fecha < :limite"), {"limite": datetime.utcnow() - timedelta(days=dias)})
+    for tabla, variable, omision in (("errores_sistema", "ERRORES_DIAS", "90"), ("peticiones_lentas", "RENDIMIENTO_DIAS", "30")):
+        try:
+            dias = max(7, int(os.getenv(variable, omision)))
+            with engine.begin() as conn:
+                r = conn.execute(text(f"DELETE FROM {tabla} WHERE fecha < :limite"), {"limite": datetime.utcnow() - timedelta(days=dias)})
             if r.rowcount:
-                print(f"[arranque] errores_sistema: {r.rowcount} registros de más de {dias} días borrados")
-    except Exception as e:  # noqa: BLE001
-        print(f"[arranque] no se pudo depurar errores_sistema: {e.__class__.__name__}")
+                print(f"[arranque] {tabla}: {r.rowcount} registros de más de {dias} días borrados")
+        except Exception as e:  # noqa: BLE001
+            print(f"[arranque] no se pudo depurar {tabla}: {e.__class__.__name__}")
 
 
 @app.on_event("startup")

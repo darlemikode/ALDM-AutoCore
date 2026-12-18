@@ -595,9 +595,14 @@ def actualizar_usuario(usuario_id: int, payload: schemas.UsuarioGlobalUpdate, db
         raise HTTPException(status_code=400, detail="Solo existe un súper administrador.")
     if u.id_usuario == user.id_usuario and (datos.get("es_superadmin") is False or datos.get("activo") is False):
         raise HTTPException(status_code=400, detail="No puedes quitarte tu propio acceso de súper administrador.")
+    from .usuarios import _separar_cambio_correo
+    correo_nuevo = _separar_cambio_correo(u, datos)  # el correo se confirma por enlace, nunca cambia directo
     for k, v in datos.items():
         setattr(u, k, v)
     db.commit()
+    if correo_nuevo:
+        from .. import cambio_correo
+        cambio_correo.solicitar(db, u, correo_nuevo, user)
     return _usuario(db, usuario_id)
 
 
@@ -780,3 +785,60 @@ async def probar_alertas(user=Depends(require_superadmin)):
     quien = getattr(user, "username", None) or "súper admin"
     return await salud.avisar("prueba", "Prueba de alertas ALDM",
                               f"Mensaje de prueba enviado por {quien} el {datetime.now():%d/%m/%Y %H:%M}. Si lo recibes, este canal funciona.")
+
+
+# --- Rendimiento: peticiones lentas (ver rendimiento.py) ----------------------
+@router.get("/rendimiento")
+def ver_rendimiento(horas: int = 24, db: Session = Depends(get_db_global), user=Depends(require_superadmin)):
+    from .. import rendimiento, salud
+    horas = min(max(horas, 1), 24 * 30)
+    P = models.PeticionLenta
+    desde = datetime.utcnow() - timedelta(hours=horas)
+    rutas = (
+        db.query(P.metodo, P.ruta, func.count(P.id_peticion), func.avg(P.ms), func.max(P.ms), func.avg(P.consultas), func.avg(P.ms_bd), func.sum(P.ms))
+        .filter(P.fecha >= desde)
+        .group_by(P.metodo, P.ruta)
+        .order_by(func.sum(P.ms).desc())
+        .limit(25)
+        .all()
+    )
+    # Por hora (o por día si el periodo es largo), contado en Python para que funcione igual en SQLite y SQL Server
+    paso = 1 if horas <= 48 else 24
+    cubetas: dict[datetime, list[int]] = {}
+    for fecha, ms in db.query(P.fecha, P.ms).filter(P.fecha >= desde).all():
+        clave = fecha.replace(minute=0, second=0, microsecond=0)
+        if paso == 24:
+            clave = clave.replace(hour=0)
+        cubetas.setdefault(clave, []).append(ms)
+    inicio = desde.replace(minute=0, second=0, microsecond=0)
+    if paso == 24:
+        inicio = inicio.replace(hour=0)
+    serie, t = [], inicio
+    while t <= datetime.utcnow():
+        valores = cubetas.get(t, [])
+        serie.append({"inicio": t.isoformat(), "n": len(valores), "max_ms": max(valores, default=0)})
+        t += timedelta(hours=paso)
+    ultimas = db.query(P).filter(P.fecha >= desde).order_by(P.id_peticion.desc()).limit(60).all()
+    talleres = {t.id_taller: t.nombre_comercial for t in db.query(models.Taller.id_taller, models.Taller.nombre_comercial).all()}
+    return {
+        "umbral_ms": rendimiento.LENTA_MS,
+        "horas": horas,
+        "paso_horas": paso,
+        "ahora": salud.resumen_api(),
+        "total": db.query(func.count(P.id_peticion)).filter(P.fecha >= desde).scalar() or 0,
+        "max_ms": db.query(func.max(P.ms)).filter(P.fecha >= desde).scalar() or 0,
+        "rutas": [{"metodo": m, "ruta": r, "veces": n, "prom_ms": int(prom or 0), "max_ms": mx or 0,
+                   "prom_consultas": round(float(pc or 0), 1), "prom_ms_bd": int(pb or 0), "total_ms": int(tot or 0)}
+                  for m, r, n, prom, mx, pc, pb, tot in rutas],
+        "serie": serie,
+        "ultimas": [{"id": p.id_peticion, "fecha": p.fecha.isoformat(), "metodo": p.metodo, "ruta": p.ruta_real or p.ruta,
+                     "status": p.status, "ms": p.ms, "consultas": p.consultas, "ms_bd": p.ms_bd,
+                     "taller": talleres.get(p.id_taller)} for p in ultimas],
+    }
+
+
+@router.delete("/rendimiento")
+def limpiar_rendimiento(db: Session = Depends(get_db_global), user=Depends(require_superadmin)):
+    borradas = db.query(models.PeticionLenta).delete()
+    db.commit()
+    return {"borradas": borradas}

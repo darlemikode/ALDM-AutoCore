@@ -292,3 +292,52 @@ def _enviar_correo(destinatario: str, asunto: str, cuerpo: str, html: str | None
             server.starttls()
             server.login(user, password)
             server.sendmail(remitente, [destinatario], msg.as_string())
+
+
+# --- Cambio de correo de acceso (ver cambio_correo.py) -------------------------
+def _mandar(correo: str, asunto: str, texto: str, html: str, que: str) -> None:
+    if not _smtp_configurado() or not correo:
+        return
+    try:
+        _enviar_correo(destinatario=correo, asunto=asunto, cuerpo=texto, html=html)
+    except Exception:
+        logger.exception("No se pudo enviar %s a %s", que, correo)
+
+
+def enviar_confirmar_correo(correo: str, nombre: str, enlace: str, horas: int) -> None:
+    texto = (f"Hola {nombre}:\n\nSe pidió usar este correo para entrar a ALDM AutoCore. Confírmalo en este enlace "
+             f"(válido {horas} horas):\n{enlace}\n\nSi no fuiste tú, ignora este correo: no cambia nada.")
+    html = _plantilla_html(nombre, "Confirma tu nuevo correo",
+                           [f"Se pidió usar este correo para entrar a <b>ALDM AutoCore</b>. Confírmalo para terminar el cambio (válido {horas} horas)."],
+                           boton_texto="Confirmar mi correo", boton_enlace=enlace,
+                           nota="Si no fuiste tú, ignora este correo: no cambia nada.")
+    _mandar(correo, "Confirma tu nuevo correo — ALDM AutoCore", texto, html, "la confirmación de correo")
+
+
+def enviar_aviso_cambio_solicitado(correo: str, nombre: str, nuevo_oculto: str, enlace: str, por_admin: bool) -> None:
+    quien = "El administrador de tu taller pidió" if por_admin else "Se pidió"
+    texto = (f"Hola {nombre}:\n\n{quien} cambiar el correo de tu cuenta de ALDM AutoCore a {nuevo_oculto}.\n"
+             f"Si fuiste tú, no hagas nada. Si NO fuiste tú, cancélalo aquí:\n{enlace}\n\nY cambia tu contraseña.")
+    html = _plantilla_html(nombre, "Pidieron cambiar tu correo",
+                           [f"{quien} cambiar el correo de tu cuenta de <b>ALDM AutoCore</b> a <b>{nuevo_oculto}</b>.",
+                            "Si fuiste tú, no hagas nada. Si <b>no</b> fuiste tú, cancélalo con el botón y cambia tu contraseña."],
+                           boton_texto="No fui yo: cancelar", boton_enlace=enlace,
+                           nota="Mientras no se confirme desde el correo nuevo, tu correo actual sigue funcionando.")
+    _mandar(correo, "¿Pediste cambiar tu correo? — ALDM AutoCore", texto, html, "el aviso de cambio de correo")
+
+
+def enviar_aviso_correo_cambiado(correo: str, nombre: str, nuevo_oculto: str, enlace: str, dias: int) -> None:
+    texto = (f"Hola {nombre}:\n\nEl correo de tu cuenta de ALDM AutoCore cambió a {nuevo_oculto}.\n"
+             f"Si NO fuiste tú, recupera tu cuenta en este enlace (válido {dias} días):\n{enlace}")
+    html = _plantilla_html(nombre, "Tu correo de acceso cambió",
+                           [f"El correo de tu cuenta de <b>ALDM AutoCore</b> cambió a <b>{nuevo_oculto}</b>.",
+                            f"Si <b>no</b> fuiste tú, recupera tu cuenta con el botón (válido {dias} días): regresamos tu correo, cerramos todas las sesiones y te mandamos un enlace para crear una contraseña nueva."],
+                           boton_texto="No fui yo: recuperar mi cuenta", boton_enlace=enlace,
+                           nota="Si fuiste tú, ignora este correo.")
+    _mandar(correo, "Tu correo de acceso cambió — ALDM AutoCore", texto, html, "el aviso de correo cambiado")
+
+
+def enviar_correo_confirmado(correo: str, nombre: str) -> None:
+    texto = f"Hola {nombre}:\n\nDesde ahora entras a ALDM AutoCore con este correo."
+    html = _plantilla_html(nombre, "Correo confirmado", ["Desde ahora entras a <b>ALDM AutoCore</b> con este correo. Por seguridad se cerraron tus sesiones abiertas."])
+    _mandar(correo, "Correo confirmado — ALDM AutoCore", texto, html, "la confirmación final de correo")

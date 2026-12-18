@@ -145,9 +145,14 @@ export default function Usuarios() {
     }
     let idUsuarioResultante;
     if (editing?.id_usuario) {
-      await api.put(`/auth/usuarios/${editing.id_usuario}`, datosUsuario);
+      const r = await api.put(`/auth/usuarios/${editing.id_usuario}`, datosUsuario);
       idUsuarioResultante = editing.id_usuario;
-      notify("Usuario actualizado.", "success");
+      const correoPedido = (datosUsuario.correo || "").trim().toLowerCase();
+      if (correoPedido && correoPedido !== (r?.correo || "").toLowerCase()) {
+        notify("Usuario actualizado. El correo nuevo se aplica cuando el usuario confirme el enlace que le llegó (su correo actual recibió un aviso).", "success");
+      } else {
+        notify("Usuario actualizado.", "success");
+      }
     } else {
       const creado = await api.post("/auth/usuarios", datosUsuario);
       idUsuarioResultante = creado.id_usuario;

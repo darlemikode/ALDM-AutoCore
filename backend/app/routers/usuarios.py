@@ -43,6 +43,23 @@ def es_compartido(usuario: models.Usuario, id_taller: int | None) -> bool:
     return any(m.activo and m.id_taller != id_taller for m in usuario.membresias)
 
 
+def _separar_cambio_correo(usuario: models.Usuario, datos: dict) -> str | None:
+    """Saca el correo de los datos a guardar. Si es distinto al actual regresa el nuevo
+    (se manda a confirmar, ver cambio_correo.py); el nombre de usuario interno no se
+    cambia al correo nuevo hasta que se confirme."""
+    if "correo" not in datos:
+        return None
+    nuevo = (datos.pop("correo") or "").strip()
+    actual = (usuario.correo or "").strip()
+    if datos.get("username") and nuevo and datos["username"].strip().lower() == nuevo.lower():
+        datos.pop("username")
+    if not nuevo:
+        if actual:
+            raise HTTPException(status_code=400, detail="La cuenta no se puede quedar sin correo: es con el que se entra.")
+        return None
+    return nuevo if nuevo.lower() != actual.lower() else None
+
+
 def _validar_username(username: str):
     if " " in username:
         raise HTTPException(status_code=400, detail="El nombre de usuario no puede llevar espacios.")
@@ -94,6 +111,8 @@ def actualizar(usuario_id: int, payload: schemas.UsuarioUpdate, db: Session = De
     if not usuario:
         raise HTTPException(status_code=404, detail="Usuario no encontrado.")
     datos = payload.model_dump(exclude_unset=True)
+    # El correo es con el que se entra y se recupera la contraseña: nunca cambia directo.
+    correo_nuevo = _separar_cambio_correo(usuario, datos)
     if "username" in datos:
         _validar_username(datos["username"])
         if db.query(models.Usuario).filter(
@@ -110,6 +129,9 @@ def actualizar(usuario_id: int, payload: schemas.UsuarioUpdate, db: Session = De
     for key, value in datos.items():
         setattr(usuario, key, value)
     db.commit()
+    if correo_nuevo:
+        from .. import cambio_correo
+        cambio_correo.solicitar(db, usuario, correo_nuevo, user)
     return _con_rol(db).filter(models.Usuario.id_usuario == usuario_id).first()
 
 

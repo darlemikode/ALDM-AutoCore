@@ -1,5 +1,5 @@
 import { contiene } from "../lib/texto";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, TextInput, FlatList, TouchableOpacity, RefreshControl } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { useActualizacionGlobal } from "../useActualizacionGlobal";
@@ -28,12 +28,34 @@ export default function ServiciosScreen({ navigation }) {
   const [pestana, setPestana] = useState("abierto");
   const [refrescando, setRefrescando] = useState(false);
 
-  const load = () => api.get("/servicios/").then(setServicios).catch(() => {});
-  useFocusEffect(useCallback(() => { load(); }, []));
-  useActualizacionGlobal("servicios", load);
-
-  const conteo = (clave) => servicios.filter((s) => !clave || s.status === clave).length;
+  const [conteos, setConteos] = useState({});
   const q = busqueda.trim();
+
+  // Solo la pestaña visible: abiertas completas; cerradas/canceladas/todas, las 100 más recientes.
+  // La búsqueda la hace el servidor (en todas las órdenes, no solo en las ya descargadas).
+  const filtroRef = useRef({ pestana, q });
+  filtroRef.current = { pestana, q };
+  const load = useCallback(() => {
+    const { pestana: p, q: texto } = filtroRef.current;
+    const params = new URLSearchParams();
+    if (p) params.set("status", p);
+    if (p !== "abierto" || texto) params.set("limite", "100");
+    if (texto) params.set("q", texto);
+    return Promise.all([
+      api.get(`/servicios/?${params}`).then(setServicios),
+      api.get("/servicios/conteo").then(setConteos),
+    ]).catch(() => {});
+  }, []);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useActualizacionGlobal("servicios", load);
+  const montado = useRef(false);
+  useEffect(() => {
+    if (!montado.current) { montado.current = true; return undefined; } // la primera carga la hace useFocusEffect
+    const t = setTimeout(load, q ? 350 : 0);
+    return () => clearTimeout(t);
+  }, [pestana, q, load]);
+
+  const conteo = (clave) => (clave ? conteos[clave] || 0 : Object.values(conteos).reduce((a, n) => a + n, 0));
   const filtrados = servicios.filter((s) => {
     if (pestana && s.status !== pestana) return false;
     if (!q) return true;
