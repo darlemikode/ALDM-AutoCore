@@ -10,7 +10,7 @@ import os
 
 from .rate_limit import limiter
 
-from .routers import auth, catalogos, catalogos_admin, clientes, vehiculos, proveedores, refacciones, herramientas, servicios, dashboard, codigos_postales, fotos, portal_cliente, citas, chatbot, inspecciones, promociones, empleados, configuracion_taller, comisiones, roles, usuarios, cotizaciones, errores as errores_router, superadmin, facturacion, inventario, seguimiento, nota_publica, domicilio, recepcion, notificaciones, paquetes_servicio, nomina, pagos_en_linea, contacto, diagnostico, integracion, agente_wa, consumo as consumo_router, auditoria as auditoria_router, metricas_web
+from .routers import auth, catalogos, catalogos_admin, clientes, vehiculos, proveedores, refacciones, herramientas, servicios, dashboard, codigos_postales, fotos, portal_cliente, citas, chatbot, inspecciones, promociones, empleados, configuracion_taller, comisiones, roles, usuarios, cotizaciones, errores as errores_router, superadmin, facturacion, inventario, seguimiento, nota_publica, domicilio, recepcion, notificaciones, paquetes_servicio, nomina, pagos_en_linea, contacto, diagnostico, integracion, agente_wa, consumo as consumo_router, auditoria as auditoria_router, metricas_web, reportes
 from . import seed
 from . import seed_codigos_postales
 from . import seed_marcas_modelos
@@ -318,6 +318,7 @@ app.include_router(domicilio.publico)
 app.include_router(domicilio.interno)
 app.include_router(paquetes_servicio.router)
 app.include_router(recepcion.router)
+app.include_router(reportes.router)
 app.include_router(ws_router.router)
 
 # Archivos subidos (fotos de vehículos/servicios) — se sirven directo desde

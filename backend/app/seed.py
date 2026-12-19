@@ -57,6 +57,8 @@ PERMISOS = (
         ("facturacion.cancelar", "facturacion", "Cancelar facturas ante el SAT"),
         ("facturacion.configurar", "facturacion", "Configurar datos fiscales del emisor y el PAC"),
         ("dashboard.ver_por_cobrar", "dashboard", "Ver el total por cobrar (saldo pendiente de clientes) en el panel"),
+        ("reportes.ver", "reportes", "Ver los reportes del panel (vehículos por marca y modelo, tipos de servicio, tiempos en taller)"),
+        ("reportes.ver_montos", "reportes", "Ver dinero en los reportes: ingresos, ticket promedio, saldos y gasto por cliente o vehículo"),
         ("nomina.ver_salario", "nomina", "Ver sueldos y montos de nómina sin pedir contraseña"),
         ("servicios.ver_precios", "servicios", "Ver los montos y precios (total, pagado, saldo) de las órdenes de servicio"),
         ("servicios.editar_fechas", "servicios", "Cambiar a mano las fechas de entrada y salida de una orden (queda en la bitácora con motivo)"),
@@ -69,6 +71,7 @@ PERMISOS_ADMIN_GENERAL = [clave for clave, _, _ in PERMISOS]  # todo
 
 PERMISOS_JEFE_TALLER = [
     "dashboard.ver_por_cobrar",
+    "reportes.ver", "reportes.ver_montos",
     "servicios.ver_precios",
     "clientes.ver", "clientes.editar",
     "vehiculos.ver", "vehiculos.crear", "vehiculos.editar", "vehiculos.eliminar",
@@ -84,6 +87,7 @@ PERMISOS_JEFE_TALLER = [
 
 PERMISOS_ASESOR_SERVICIO = [
     "dashboard.ver_por_cobrar",
+    "reportes.ver", "reportes.ver_montos",
     "servicios.ver_precios",
     "clientes.ver",
     "vehiculos.ver",
@@ -692,6 +696,14 @@ def sembrar_globales(db):
         if clave not in existentes:
             db.add(models.Permiso(clave=clave, modulo=modulo, descripcion=descripcion))
     db.commit()
+    if "reportes.ver" not in existentes:
+        # Reportes nuevos: los roles que ya veían el "por cobrar" ven los reportes y sus montos
+        mapa = {p.clave: p for p in db.query(models.Permiso).all()}
+        for rol in db.query(models.Rol).execution_options(sin_filtro_taller=True).all():
+            claves = {p.clave for p in rol.permisos}
+            if "dashboard.ver_por_cobrar" in claves:
+                rol.permisos.extend(mapa[c] for c in ("reportes.ver", "reportes.ver_montos") if c not in claves)
+        db.commit()
     if "inventario.ver" not in existentes:
         # Separación Refacciones / Inventario: quien tenía refacciones.X conserva inventario.X
         mapa = {p.clave: p for p in db.query(models.Permiso).all()}

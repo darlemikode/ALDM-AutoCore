@@ -37,6 +37,7 @@ def resumen(db: Session = Depends(get_db), user=Depends(get_current_user)):
     total_clientes = db.query(func.count(models.Cliente.id_cliente)).filter(models.Cliente.status_cliente == 1).scalar()
     total_vehiculos = db.query(func.count(models.Vehiculo.id_vehiculo)).scalar()
     servicios_abiertos = db.query(func.count(models.Servicio.id_servicio)).filter(models.Servicio.status == "abierto").scalar()
+    listas_entrega = db.query(func.count(models.Servicio.id_servicio)).filter(models.Servicio.status == "abierto", models.Servicio.etapa == "listo_entrega").scalar()
     servicios_mes = db.query(func.count(models.Servicio.id_servicio)).filter(models.Servicio.fecha_entrada_servicio >= inicio_mes).scalar()
     refacciones_bajo_stock = db.query(func.count(models.Refaccion.id_refaccion)).filter(models.Refaccion.cantidad_refaccion <= models.Refaccion.umbral_rojo).scalar()
 
@@ -85,6 +86,7 @@ def resumen(db: Session = Depends(get_db), user=Depends(get_current_user)):
         "total_clientes": total_clientes or 0,
         "total_vehiculos": total_vehiculos or 0,
         "servicios_abiertos": servicios_abiertos or 0,
+        "listas_entrega": listas_entrega or 0,
         "servicios_este_mes": servicios_mes or 0,
         "solicitudes_recuperacion_pendientes": solicitudes_recuperacion_pendientes or 0,
         "refacciones_bajo_stock": refacciones_bajo_stock or 0,
