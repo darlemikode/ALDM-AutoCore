@@ -54,3 +54,6 @@ n8n/
 # Panel de barra de menú (macOS)
 tools/panel-mac/.build/
 tools/panel-mac/*.app/
+backend/app/web/
+backend/.venv-agente/
+Claude outputs/
