@@ -33,6 +33,7 @@ export const MODULOS = {
   roles: { icono: "🛡️", nombre: "Roles y permisos" },
   facturacion: { icono: "📑", nombre: "Facturación" },
   dashboard: { icono: "📊", nombre: "Panel" },
+  reportes: { icono: "📈", nombre: "Reportes" },
 };
 
 export const ICONO_ROL_BASE = {

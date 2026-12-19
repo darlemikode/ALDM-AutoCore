@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import IconoModulo from "../components/IconoModulo";
 import TrabajosPorEmpleado from "../components/TrabajosPorEmpleado";
 import { useAuth } from "../context/AuthContext";
+
+// Reportes del taller (vehículos, servicios): se cargan aparte, solo con el permiso reportes.ver
+const CentroReportes = lazy(() => import("../components/reportes/CentroReportes"));
 
 // Catálogo unificado de estatus — mismo catálogo que ETAPAS_SERVICIO en el backend
 const ETIQUETAS_ETAPA = {
@@ -27,6 +30,11 @@ const ETIQUETAS_ETAPA = {
 export default function MiDashboard() {
   const { hasPermission } = useAuth();
   const verEquipo = hasPermission("servicios.crear"); // quien administra órdenes ve los trabajos de todo el equipo
+  const reportes = hasPermission("reportes.ver") && (
+    <Suspense fallback={<div className="loading-text">Cargando reportes…</div>}>
+      <CentroReportes />
+    </Suspense>
+  );
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -45,6 +53,7 @@ export default function MiDashboard() {
       <>
         <div className="page-header"><div><h1><IconoModulo ruta="/mi-dashboard" /> Mi dashboard</h1></div></div>
         {verEquipo && <TrabajosPorEmpleado />}
+        {reportes}
         <div className="panel" style={{ borderLeft: "4px solid var(--red-600)" }}>{error}</div>
       </>
     );
@@ -60,6 +69,8 @@ export default function MiDashboard() {
       </div>
 
       {verEquipo && <TrabajosPorEmpleado />}
+
+      {reportes}
 
       <div className="kpi-grid">
         <div className="kpi-card ok">

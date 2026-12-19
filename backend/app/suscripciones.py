@@ -31,6 +31,7 @@ MODULO_POR_PERMISO = {
     "promociones": "promociones",
     "citas": "citas",
     "auditoria": "auditoria",
+    "reportes": "reportes",
     "chatbot": "app_movil",
 }
 
