@@ -231,6 +231,15 @@ async def iniciar_bus_ws():
 
 
 @app.on_event("startup")
+async def iniciar_conexiones_calientes():
+    """Mantiene vivas las conexiones a la base (ver rendimiento.mantener_conexiones)."""
+    import asyncio
+    from . import rendimiento
+    from .database import engine
+    asyncio.create_task(rendimiento.mantener_conexiones(engine))
+
+
+@app.on_event("startup")
 async def iniciar_vigilante_salud():
     """Vigilante interno: avisa (WhatsApp, correo y push al súper admin) si la API se degrada."""
     if os.getenv("SALUD_KEY") or os.getenv("ALERTA_WHATSAPP") or os.getenv("ALERTA_EMAIL"):

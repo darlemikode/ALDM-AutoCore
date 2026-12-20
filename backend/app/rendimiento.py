@@ -81,3 +81,41 @@ def registrar(request, status: int, ms: float, medicion: dict) -> None:
         "id_taller": getattr(request.state, "id_taller", None),
     }
     asyncio.get_event_loop().run_in_executor(None, _guardar, datos)
+
+
+# --- Conexiones siempre calientes ---------------------------------------------
+# Azure corta las conexiones TCP que pasan ~4 min sin uso; con poco tráfico (1 taller) casi cada
+# clic encontraba la conexión muerta y tenía que abrir otra (0.5–2.5 s cada una), y las demás
+# peticiones del mismo clic esperaban en fila. Cada KEEPALIVE_SEG se toman todas las conexiones
+# que están en reposo y se les hace un SELECT 1 (costo casi nulo para la base).
+KEEPALIVE_SEG = int(os.getenv("DB_KEEPALIVE_SEG", "120"))
+
+
+def _calentar(engine) -> int:
+    from sqlalchemy import text
+    pool = engine.pool
+    cuantas = max(1, min(pool.checkedin(), pool.size()))
+    conexiones = []
+    try:
+        for _ in range(cuantas):
+            c = engine.connect()
+            conexiones.append(c)
+            c.execute(text("SELECT 1"))
+    except Exception:  # noqa: BLE001 — si la base no responde, la siguiente vuelta lo reintenta
+        pass
+    finally:
+        for c in conexiones:
+            c.close()
+    return len(conexiones)
+
+
+async def mantener_conexiones(engine) -> None:
+    if engine.dialect.name == "sqlite" or KEEPALIVE_SEG <= 0:
+        return
+    loop = asyncio.get_event_loop()
+    while True:
+        await asyncio.sleep(KEEPALIVE_SEG)
+        try:
+            await loop.run_in_executor(None, _calentar, engine)
+        except Exception:  # noqa: BLE001
+            pass

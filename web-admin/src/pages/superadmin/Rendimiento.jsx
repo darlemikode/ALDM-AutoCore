@@ -76,7 +76,7 @@ export default function Rendimiento() {
         </div>
         <div className="sa-tabla">
           <table>
-            <thead><tr><th>Ruta</th><th className="num">Veces</th><th className="num">Promedio</th><th className="num">Máximo</th><th className="num">Consultas</th><th className="num">En la base</th><th className="num" title="Tiempo abriendo conexiones nuevas a la base">Conexión</th></tr></thead>
+            <thead><tr><th>Ruta</th><th className="num">Veces</th><th className="num">Promedio</th><th className="num">Máximo</th><th className="num">Consultas</th><th className="num">En la base</th><th className="num" title="Tiempo abriendo conexiones nuevas a la base">Conexión</th><th className="num" title="Lo que no es base ni conexión: espera en fila o trabajo del servidor (PDF, contraseña, armar la respuesta)">Espera / servidor</th></tr></thead>
             <tbody>
               {d.rutas.map((r) => (
                 <tr key={r.metodo + r.ruta}>
@@ -87,6 +87,7 @@ export default function Rendimiento() {
                   <td className="num">{r.prom_consultas}</td>
                   <td className="num">{seg(r.prom_ms_bd)} <span className="sa-sub">({r.prom_ms ? Math.round((r.prom_ms_bd / r.prom_ms) * 100) : 0}%)</span></td>
                   <td className="num">{r.prom_ms_conexion ? seg(r.prom_ms_conexion) : "—"}</td>
+                  <td className="num">{seg(Math.max(0, r.prom_ms - r.prom_ms_bd - r.prom_ms_conexion))}</td>
                 </tr>
               ))}
             </tbody>
