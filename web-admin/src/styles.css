@@ -5878,3 +5878,36 @@ table { border-spacing: 0 10px; }
 .rep-barra-valor small { font-weight: 500; color: var(--ink-500); font-size: 12px; }
 @media (max-width: 900px) { .rep-grid { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .rep-barra-fila { grid-template-columns: 1fr auto; } .rep-barra-riel { grid-column: 1 / -1; order: 3; } }
+
+/* Orden: fechas y km en una sola franja, mismas alturas y bordes neutros */
+.orden-hero-datos {
+  flex: 1 1 640px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: color-mix(in srgb, var(--ink-500) 7%, transparent); border: 1px solid color-mix(in srgb, var(--ink-500) 22%, transparent); border-radius: 14px;
+}
+.orden-hero-datos .orden-fecha, .orden-hero-datos .orden-km { position: relative; flex: none; min-width: 0; gap: 6px; padding: 10px 14px 12px; }
+.orden-hero-datos .orden-fecha + .orden-fecha { border-left: 1px solid color-mix(in srgb, var(--ink-500) 18%, transparent); }
+.orden-hero-datos .orden-fecha > span { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; color: var(--ink-500); }
+.orden-hero-datos .selfecha-boton, .orden-hero-datos .orden-km-input {
+  min-height: 40px; height: 40px; font-size: 15px; font-weight: 700; padding: 0 12px; border-radius: 10px;
+  background: var(--paper-0); border: 1px solid color-mix(in srgb, var(--ink-500) 28%, transparent); color: var(--ink-900);
+}
+.orden-hero-datos .selfecha-boton:hover:not(:disabled), .orden-hero-datos .orden-km-input:hover:not(:disabled) { border-color: var(--ink-500); background: var(--paper-0); }
+.orden-hero-datos .orden-km-input:focus, .orden-hero-datos .selfecha-boton:focus-visible { outline: none; border-color: var(--red-600); box-shadow: 0 0 0 3px color-mix(in srgb, var(--red-600) 18%, transparent); }
+.orden-hero-datos .selfecha-boton svg { width: 16px; height: 16px; color: var(--ink-500); }
+.orden-hero-datos .orden-km-input { padding-right: 38px; }
+.orden-km-sufijo { position: absolute; right: 26px; bottom: 23px; font-style: normal; font-size: 12px; font-weight: 600; color: var(--ink-500); pointer-events: none; }
+.orden-hero-datos .orden-fecha small { font-size: 11px; line-height: 1.3; color: var(--ink-500); }
+.orden-hero-fechas .orden-hero-taller { align-self: center; margin-top: 0; }
+@media (max-width: 900px) {
+  .orden-hero-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .orden-hero-datos .orden-fecha:nth-child(3) { border-left: 0; }
+  .orden-hero-datos .orden-fecha:nth-child(n+3) { border-top: 1px solid color-mix(in srgb, var(--ink-500) 18%, transparent); }
+}
+
+/* Calendario de citas: una tarjeta por vehículo; el detalle se abre con clic */
+.gcal-marca-wrap button.gcal-marca { border: 0; font-family: inherit; text-align: left; }
+.gcal-marca-wrap.abierta { z-index: 45; }
+.gcal-marca-wrap.abierta .gcal-tip { display: block; pointer-events: auto; }
+.gcal-marca-wrap:not(.abierta):hover .gcal-tip, .gcal-marca-wrap:not(.abierta):focus-within .gcal-tip { display: none; }
+.gcal-tip-link { display: block; margin-top: 8px; padding: 8px 10px; border-radius: 8px; text-align: center; font-size: 13px; font-weight: 700; color: #fff; background: var(--color-primary); text-decoration: none; }
+.gcal-tip-link:hover { filter: brightness(1.1); }

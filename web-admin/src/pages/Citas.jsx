@@ -178,6 +178,15 @@ export default function Citas() {
   const [verFinalizadas, setVerFinalizadas] = useState(true);
   const [horario, setHorario] = useState({ ap: "08:00", ci: "18:00", dias: ["1", "2", "3", "4", "5", "6"] }); // horario de atención del taller
   const [popTaller, setPopTaller] = useState(null); // clave del día con la lista abierta
+  const [marcaAbierta, setMarcaAbierta] = useState(null); // tarjeta de vehículo con su detalle abierto
+  useEffect(() => {
+    if (!marcaAbierta) return undefined;
+    const cerrar = () => setMarcaAbierta(null);
+    const esc = (e) => e.key === "Escape" && cerrar();
+    window.addEventListener("click", cerrar);
+    window.addEventListener("keydown", esc);
+    return () => { window.removeEventListener("click", cerrar); window.removeEventListener("keydown", esc); };
+  }, [marcaAbierta]);
   const [ahora, setAhora] = useState(() => new Date());
   const scrollRef = useRef(null);
   const [altoDisp, setAltoDisp] = useState(0); // alto disponible para la cuadrícula
@@ -268,17 +277,18 @@ export default function Citas() {
     const m = [];
     const min = (x) => { const d = new Date(x); return d.getHours() * 60 + d.getMinutes(); };
     const mismoDia = (x) => x && claveDia(new Date(x)) === k;
-    if (verTaller && k !== claveDia(ahora)) enTallerF.forEach((o) => { if (mismoDia(o.fecha_entrada_servicio)) m.push({ o, tipo: "in", min: min(o.fecha_entrada_servicio) }); });
-    // Último cambio de estatus de cada orden en taller, a la hora en que se hizo
+    // Una sola tarjeta por vehículo, en su movimiento más reciente; el detalle (estatus, entrada, salida) se ve al dar clic
     if (verTaller) enTallerF.forEach((o) => {
       const ent = new Date(o.fecha_entrada_servicio).getTime();
       const ult = (o.historial_etapas || []).filter((h) => h.fecha).sort((x, y) => new Date(y.fecha) - new Date(x.fecha))[0];
-      if (!ult || Math.abs(new Date(ult.fecha).getTime() - ent) < 120000) return; // sin cambios: ya aparece como "Entrada"
-      if (mismoDia(ult.fecha)) m.push({ o, tipo: "est", etapa: ult.etapa, id: ult.id_registro, min: min(ult.fecha) });
+      const conCambio = ult && Math.abs(new Date(ult.fecha).getTime() - ent) >= 120000;
+      const fecha = conCambio ? ult.fecha : o.fecha_entrada_servicio;
+      if (!mismoDia(fecha) || k === claveDia(ahora)) return; // hoy ya salen en «En reparación»
+      m.push(conCambio ? { o, tipo: "est", etapa: ult.etapa, id: ult.id_registro, min: min(fecha) } : { o, tipo: "in", min: min(fecha) });
     });
     if (verFinalizadas) finalizadasF.forEach((o) => {
-      if (mismoDia(o.fecha_entrada_servicio)) m.push({ o, tipo: "in", min: min(o.fecha_entrada_servicio), fin: true });
-      if (mismoDia(o.fecha_salida_servicio)) m.push({ o, tipo: "out", min: min(o.fecha_salida_servicio), fin: true });
+      if (o.fecha_salida_servicio) { if (mismoDia(o.fecha_salida_servicio)) m.push({ o, tipo: "out", min: min(o.fecha_salida_servicio), fin: true }); }
+      else if (mismoDia(o.fecha_entrada_servicio)) m.push({ o, tipo: "in", min: min(o.fecha_entrada_servicio), fin: true });
     });
     // Siempre dentro del horario de atención: antes de abrir queda en la apertura y
     // después del cierre queda en la hora de cierre, con la hora real como nota.
@@ -979,21 +989,22 @@ export default function Citas() {
                             }
                             const cli = clienteOrden(x.o);
                             return (
-                              <div key={`${x.o.id_servicio}-${x.tipo}${x.id || ""}`} className={`gcal-marca-wrap ${arriba ? "arriba" : ""} ${lado(`m${i}`)}`} style={{ top: x.top, height: MARK_H, ...caja(`m${i}`) }} onClick={(e) => e.stopPropagation()}>
-                                <Link to={`/servicios/${x.o.id_servicio}`} className={`gcal-marca ${x.fin ? "fin" : "ab"} ${x.tipo} ${x.ajustada ? "ajustada" : ""}`}
-                                  style={!x.fin ? { "--est": etX(x).c } : undefined}>
-                                  <b><Icono nombre={x.tipo === "out" ? "check" : "wrench"} size={13} /> {nombreVehOrden(x.o)}</b>
-                                  <span>{[x.tipo === "rep" || x.tipo === "est" ? etX(x).t : x.tipo === "in" ? "↓ Entrada" : "↑ Salida", x.tipo !== "rep" ? x.horaReal : null, placasOrden(x.o)].filter(Boolean).join(" · ")}</span>
-                                </Link>
-                                <div className="gcal-tip" role="tooltip">
+                              <div key={`${x.o.id_servicio}-${x.tipo}${x.id || ""}`} className={`gcal-marca-wrap ${arriba ? "arriba" : ""} ${lado(`m${i}`)} ${marcaAbierta === `${k}-${x.o.id_servicio}` ? "abierta" : ""}`} style={{ top: x.top, height: MARK_H, ...caja(`m${i}`) }} onClick={(e) => e.stopPropagation()}>
+                                <button type="button" className={`gcal-marca ${x.fin ? "fin" : "ab"} ${x.tipo} ${x.ajustada ? "ajustada" : ""}`} aria-expanded={marcaAbierta === `${k}-${x.o.id_servicio}`}
+                                  style={!x.fin ? { "--est": etX(x).c } : undefined} onClick={() => setMarcaAbierta((a) => (a === `${k}-${x.o.id_servicio}` ? null : `${k}-${x.o.id_servicio}`))}>
+                                  <b><Icono nombre={x.fin ? "check" : "wrench"} size={13} /> {nombreVehOrden(x.o)}</b>
+                                  <span>{[x.fin ? "Finalizado" : etX(x).t, placasOrden(x.o)].filter(Boolean).join(" · ")}</span>
+                                </button>
+                                <div className="gcal-tip" role="dialog">
                                   <div className="gcal-tip-tit"><Icono nombre={x.tipo === "out" ? "check" : "wrench"} size={17} /> {x.tipo === "rep" ? "En reparación" : x.tipo === "est" ? "Cambio de estatus" : x.tipo === "in" ? "Entrada al taller" : "Salida del taller"} · {x.horaReal}</div>
                                   {x.ajustada && <div className="gcal-tip-nota"><Icono nombre="warning" size={15} /> Fuera de horario: se muestra en {x.real < aMin(horarioDe(f).ap) ? "la apertura" : "el cierre"} ({etiqueta12(x.real < aMin(horarioDe(f).ap) ? horarioDe(f).ap : horarioDe(f).ci)}).</div>}
-                                  {!x.fin && <div className="gcal-tip-fila"><span className="gcal-punto" style={{ background: etX(x).c }} /><div><span>Estatus</span><b>{etX(x).t}</b></div></div>}
+                                  <div className="gcal-tip-fila"><span className="gcal-punto" style={{ background: x.fin ? "#22C55E" : etX(x).c }} /><div><span>Estatus</span><b>{x.fin ? "Finalizado · entregado" : etX(x).t}</b></div></div>
                                   <div className="gcal-tip-fila"><Icono nombre="car" size={16} /><div><span>Vehículo</span><b>{[nombreVehOrden(x.o), placasOrden(x.o)].filter(Boolean).join(" · ")}</b></div></div>
                                   {cli.nombre && <div className="gcal-tip-fila"><Icono nombre="user" size={16} /><div><span>Cliente</span><b>{[cli.nombre, cli.tel].filter(Boolean).join(" · ")}</b></div></div>}
                                   <div className="gcal-tip-fila"><Icono nombre="document" size={16} /><div><span>Orden</span><b>#{x.o.id_servicio} · {x.o.nombre_servicio}</b></div></div>
                                   <div className="gcal-tip-fila"><Icono nombre="calendar" size={16} /><div><span>Entrada</span><b>{fHora(x.o.fecha_entrada_servicio)}</b></div></div>
                                   <div className="gcal-tip-fila"><Icono nombre="clock" size={16} /><div><span>Salida</span><b>{x.o.fecha_salida_servicio ? fHora(x.o.fecha_salida_servicio) : "Aún en taller"}</b></div></div>
+                                  <Link to={`/servicios/${x.o.id_servicio}`} className="gcal-tip-link">Abrir orden →</Link>
                                 </div>
                               </div>
                             );
