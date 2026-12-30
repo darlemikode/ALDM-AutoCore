@@ -193,7 +193,8 @@ def mi_servicio_detalle(servicio_id: int, db: Session = Depends(get_db), cliente
 
 @router.get("/mis-servicios/{servicio_id}/nota-remision")
 def descargar_mi_nota_remision(servicio_id: int, db: Session = Depends(get_db), cliente: models.Cliente = Depends(get_current_cliente)):
-    from .servicios import _calcular_costos
+    from .servicios import _calcular_costos, _nombre_pdf
+    from ..inspeccion_pdf import inspeccion_de_servicio
     from ..nota_remision_pdf import generar_nota_remision_pdf
 
     servicio = db.query(models.Servicio).filter(models.Servicio.id_servicio == servicio_id).first()
@@ -202,12 +203,13 @@ def descargar_mi_nota_remision(servicio_id: int, db: Session = Depends(get_db), 
     if servicio.status != "cerrado":
         raise HTTPException(status_code=400, detail="La nota de remisión solo está disponible cuando tu servicio ya fue entregado.")
 
-    costos = _calcular_costos(servicio)
-    pdf_bytes = generar_nota_remision_pdf(servicio, costos)
+    # La misma nota que entrega el taller: con sus datos (logo, dirección, nota simple) y la inspección
+    taller = db.query(models.ConfiguracionTaller).first()
+    pdf_bytes = generar_nota_remision_pdf(servicio, _calcular_costos(servicio), taller, inspeccion_de_servicio(db, models, servicio_id))
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="nota-remision-{servicio.id_servicio}.pdf"'},
+        headers={"Content-Disposition": f'attachment; filename="{_nombre_pdf(servicio, "Nota")}"'},
     )
 
 

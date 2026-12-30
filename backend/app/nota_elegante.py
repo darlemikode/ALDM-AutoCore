@@ -1,9 +1,9 @@
 """
 Nota de remisión «elegante» (modo «Nota simple» del taller).
 
-Todo centrado y con poca tinta: franja superior (nota · número · fecha de emisión),
+Poca tinta: franja superior (nota · número · fecha de emisión),
 logo ALDM AutoCore a la izquierda, nombre del taller al centro y sus datos a la
-derecha; recuadro de cliente / vehículo / servicio; tabla de refacciones con filas
+derecha; recuadros de cliente y vehículo con etiquetas, franja de fechas y km; tabla de refacciones con filas
 sombreadas; y al pie comentarios · subtotal e IVA · total con letra, firmas y aviso.
 No muestra estatus de pago, saldo ni anticipos. Solo fuentes base (Helvetica).
 """
@@ -55,9 +55,10 @@ def _fecha_corta(dt):
 class _Esp(Flowable):
     """Texto con espaciado entre letras (mayúsculas elegantes), con ajuste de línea."""
 
-    def __init__(self, texto, size=7, color=MUTED, bold=False, espacio=1.6, align="center", ancho=None, leading=None):
+    def __init__(self, texto, size=7, color=MUTED, bold=False, espacio=1.6, align="center", ancho=None, leading=None, prefijo=None, prefijo_color=MUTED):
         super().__init__()
         self.texto, self.size, self.color, self.espacio = texto, size, color, espacio
+        self.prefijo, self.prefijo_color = prefijo, prefijo_color  # texto previo en una línea, sin negritas
         self.font = "Helvetica-Bold" if bold else "Helvetica"
         self.align, self.ancho = align, ancho
         self.leading = leading or size * 1.45
@@ -65,6 +66,9 @@ class _Esp(Flowable):
 
     def _w(self, s):
         return stringWidth(s, self.font, self.size) + self.espacio * len(s)
+
+    def _wp(self):
+        return stringWidth(self.prefijo, "Helvetica", self.size) + self.espacio * len(self.prefijo) if self.prefijo else 0
 
     def wrap(self, aw, ah):
         w = self.ancho or aw
@@ -84,12 +88,17 @@ class _Esp(Flowable):
         c = self.canv
         n = len(self.lineas)
         for i, ln in enumerate(self.lineas):
-            lw = self._w(ln) - self.espacio
+            pre = self.prefijo if i == 0 else None
+            lw = self._w(ln) - self.espacio + (self._wp() if pre else 0)
             x = {"center": (self.ancho_real - lw) / 2, "right": self.ancho_real - lw}.get(self.align, 0)
             y = self.leading * (n - i - 1) + (self.leading - self.size) / 2 + self.size * 0.12
             t = c.beginText(x, y)
-            t.setFont(self.font, self.size)
             t.setCharSpace(self.espacio)
+            if pre:
+                t.setFont("Helvetica", self.size)
+                t.setFillColor(self.prefijo_color)
+                t.textOut(pre)
+            t.setFont(self.font, self.size)
             t.setFillColor(self.color)
             t.textOut(ln)
             c.drawText(t)
@@ -189,60 +198,65 @@ def _caja(celdas, anchos, estilo_extra=None, pad=(8, 10)):
 
 
 def _bloque_info(servicio):
+    """Cliente y vehículo en dos recuadros con etiquetas sutiles; debajo, franja gris con entrada · salida · km · próximo servicio."""
     cli, veh = servicio.cliente, servicio.vehiculo
     nombre = " ".join(filter(None, [getattr(cli, "nombre_cliente", None), getattr(cli, "paterno_cliente", None), getattr(cli, "materno_cliente", None)])) or "Sin cliente asignado"
-    lin_cli = [x for x in [getattr(cli, "telefono1", None), getattr(cli, "correo_cliente", None), getattr(cli, "empresa_cliente", None)] if x]
+    telefono = getattr(cli, "telefono1", None)
     marca = getattr(getattr(veh, "marca", None), "nombre_marca", None)
-    modelo = getattr(getattr(veh, "modelo", None), "nombre_modelo", None)
-    desc = " ".join(str(x) for x in [marca, modelo, getattr(veh, "id_year_vehiculo", None)] if x) or "Sin vehículo asignado"
+    modelo = " ".join(str(x) for x in [getattr(getattr(veh, "modelo", None), "nombre_modelo", None), getattr(veh, "id_year_vehiculo", None)] if x)
     color = getattr(getattr(veh, "color", None), "nombre_color", None)
-    serie = getattr(veh, "numserie_vehiculo", None)
-    lin_veh = [" · ".join(x for x in [color, f"Serie {serie}" if serie else None] if x)]
     placas = getattr(veh, "placas_vehiculo", None)
     km = servicio.km_llegada
     entrada = fecha_mx(servicio.fecha_entrada_servicio)
     salida = fecha_mx(servicio.fecha_salida_servicio) or hoy_mx()
-    def celda_servicio():
-        """SERVICIO: filas alineadas (etiqueta izq. / valor der.); el único énfasis es el km del próximo servicio."""
-        ancho = ANCHO / 3 - 12
-        e_lbl = _est("ne_sl", fontSize=8.6, leading=11, textColor=MUTED)
-        e_val = _est("ne_sv", fontSize=8.6, leading=11, textColor=TEXTO, alignment=TA_RIGHT)
-        filas = [[Paragraph("Entrada", e_lbl), Paragraph(_fecha_corta(entrada) if entrada else "—", e_val)],
-                 [Paragraph("Salida", e_lbl), Paragraph(_fecha_corta(salida), e_val)],
-                 [Paragraph("Km servicio", e_lbl), Paragraph(f"{int(km):,} km" if km else "—", e_val)]]
-        t = Table(filas, colWidths=[ancho * 0.45, ancho * 0.55], hAlign="LEFT")
-        t.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                               ("TOPPADDING", (0, 0), (-1, -1), 1.2), ("BOTTOMPADDING", (0, 0), (-1, -1), 1.2), ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
-        cont = [_Esp("SERVICIO", 6.4, MUTED, True, 2.6), Spacer(1, 2.6 * mm), t]
-        if servicio.km_proximo_servicio:
-            try:
-                prox = f"{int(float(servicio.km_proximo_servicio)):,}"
-            except (TypeError, ValueError):
-                prox = esc(str(servicio.km_proximo_servicio))
-            p_lbl = _est("ne_pl2", fontName="Helvetica-Bold", fontSize=7, leading=9, textColor=MUTED)
-            p_val = _est("ne_pv2", fontName="Helvetica-Bold", fontSize=13, leading=15, textColor=INK, alignment=TA_RIGHT)
-            tp = Table([[Paragraph("PRÓXIMO SERVICIO", p_lbl), Paragraph(f"{prox} km", p_val)]], colWidths=[ancho * 0.45, ancho * 0.55], hAlign="LEFT")
-            tp.setStyle(TableStyle([("LINEABOVE", (0, 0), (-1, 0), 0.5, LINEA), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                                    ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 0), ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
-            cont += [Spacer(1, 2.2 * mm), tp]
-        return cont
+    prox = None
+    if servicio.km_proximo_servicio:
+        try:
+            prox = f"{int(float(servicio.km_proximo_servicio)):,} km"
+        except (TypeError, ValueError):
+            prox = str(servicio.km_proximo_servicio)
 
-    def celda(etiqueta, principal, lineas, placa=None):
-        cont = [_Esp(etiqueta, 6.4, MUTED, True, 2.6), Spacer(1, 2.6 * mm), Paragraph(esc(principal), P_NOM), Spacer(1, 1 * mm)]
-        for ln in lineas:
-            if ln:
-                cont.append(Paragraph(esc(ln), P_TXT))
-        if placa:
-            pl = Table([[Paragraph(f"<b>{esc(placa)}</b>", _est("ne_pl", fontName="Helvetica-Bold", fontSize=9, leading=11, textColor=INK, alignment=TA_CENTER))]], colWidths=[30 * mm], hAlign="CENTER")
-            pl.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.7, INK), ("ROUNDEDCORNERS", [2, 2, 2, 2]), ("TOPPADDING", (0, 0), (-1, -1), 1.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5)]))
-            cont += [Spacer(1, 1.6 * mm), pl]
-        return cont
+    e_lbl = _est("ne_lbl", fontSize=6.2, leading=8, textColor=colors.HexColor("#8a8a8e"))
+    e_fuerte = _est("ne_vf", fontName="Helvetica-Bold", fontSize=9.2, leading=11.5, textColor=INK)
+    e_normal = _est("ne_vn", fontSize=9.2, leading=11.5, textColor=INK)
+    sin_pad = [("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]
 
-    w = ANCHO / 3
-    return _caja(
-        [celda("CLIENTE", nombre, lin_cli), celda("VEHÍCULO", desc, lin_veh, placas), celda_servicio()],
-        [w, w, w], pad=(10, 6),
-    )
+    def dato(etiqueta, valor, fuerte=True):
+        return [Paragraph(etiqueta, e_lbl), Paragraph(esc(valor or "—"), e_fuerte if fuerte else e_normal)]
+
+    def recuadro(titulo, datos, anchos):
+        fila = Table([[x for x in datos]], colWidths=anchos)
+        fila.setStyle(TableStyle(sin_pad + [("VALIGN", (0, 0), (-1, -1), "TOP"), ("RIGHTPADDING", (0, 0), (-2, -1), 6)]))
+        t = Table([[_Esp(titulo, 6.4, MUTED, True, 2.6, "left")], [fila]], colWidths=[sum(anchos)])
+        t.setStyle(TableStyle(sin_pad + [("BOTTOMPADDING", (0, 0), (-1, 0), 4)]))
+        return t
+
+    gap = 3.5 * mm
+    w_cli = (ANCHO - gap) * 0.4
+    w_veh = ANCHO - gap - w_cli
+    ic, iv = w_cli - 18, w_veh - 18
+    cli_t = recuadro("CLIENTE", [dato("Nombre", nombre), dato("Teléfono", telefono, False)], [ic * 0.6, ic * 0.4])
+    veh_t = recuadro("VEHÍCULO", [dato("Marca", marca), dato("Modelo", modelo), dato("Color", color, False), dato("Placas", placas)],
+                     [iv * 0.24, iv * 0.28, iv * 0.2, iv * 0.28])
+    cajas = Table([[cli_t, "", veh_t]], colWidths=[w_cli, gap, w_veh])
+    caja_est = [("BOX", (0, 0), (0, 0), 0.5, LINEA), ("BOX", (2, 0), (2, 0), 0.5, LINEA), ("ROUNDEDCORNERS", [4, 4, 4, 4]),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+                ("LEFTPADDING", (0, 0), (-1, -1), 9), ("RIGHTPADDING", (0, 0), (-1, -1), 9), ("LEFTPADDING", (1, 0), (1, 0), 0), ("RIGHTPADDING", (1, 0), (1, 0), 0)]
+    cajas.setStyle(TableStyle(caja_est))
+
+    e_val = _est("ne_fv", fontName="Helvetica-Bold", fontSize=8.8, leading=11, textColor=INK)
+    e_val_c = _est("ne_fvc", fontName="Helvetica-Bold", fontSize=8.8, leading=11, textColor=INK, alignment=TA_CENTER)
+    def celda(etiqueta, valor, centro=False, color=MUTED):
+        return [_Esp(etiqueta, 6.2, color, False, 2.0, "center" if centro else "left"), Spacer(1, 1.2 * mm), Paragraph(esc(valor), e_val_c if centro else e_val)]
+    franja = Table([[celda("ENTRADA", _fecha_corta(entrada) if entrada else "—"), celda("SALIDA", _fecha_corta(salida)),
+                     celda("KM SERVICIO", f"{int(km):,} km" if km else "—"), celda("PRÓXIMO SERVICIO", prox or "—", True, ACCENT)]],
+                   colWidths=[ANCHO / 4] * 4)
+    franja.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), SOMBRA), ("ROUNDEDCORNERS", [4, 4, 4, 4]), ("LINEAFTER", (0, 0), (-2, -1), 0.5, SUAVE),
+                                ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                                ("LEFTPADDING", (0, 0), (-1, -1), 9), ("RIGHTPADDING", (0, 0), (-1, -1), 9)]))
+    cont = Table([[cajas], [Spacer(1, 3 * mm)], [franja]], colWidths=[ANCHO])
+    cont.setStyle(TableStyle(sin_pad))
+    return cont
 
 
 def _tabla_items(servicio, nombre_det):
@@ -332,7 +346,7 @@ def generar_nota_elegante(servicio, costos, taller=None, inspeccion=None) -> byt
     # Franja superior: nota · número · fecha de emisión
     fr = Table([[_Esp("NOTA DE REMISIÓN", 7.2, INK, True, 2.8, "left"),
                  _Esp(f"N.º #{servicio.id_servicio:05d}", 9.2, ACCENT, True, 2.8, "center"),
-                 _Esp(f"FECHA DE EMISIÓN · {emision.day:02d} {MESES[emision.month - 1].upper()} {emision.year}", 7.6, INK, True, 1.4, "right")]],
+                 _Esp(f"{emision.day:02d} {MESES[emision.month - 1].upper()} {emision.year}", 7.6, INK, True, 1.4, "right", prefijo="FECHA DE EMISIÓN · ", prefijo_color=MUTED)]],
                colWidths=[ANCHO * 0.30, ANCHO * 0.25, ANCHO * 0.45])
     fr.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
     story += [fr, _Regla(SUAVE, 0.5, False, 4), Spacer(1, 4 * mm)]
