@@ -1063,6 +1063,7 @@ export default function ServicioDetalle() {
         </div>
 
         <div className="orden-hero-fechas">
+          <div className="orden-hero-datos">
           <label className="orden-fecha">
             <span>Fecha de entrada</span>
             <SelectorFecha value={fechaLocal(servicio.fecha_entrada_servicio)} max={fechaLocal(servicio.fecha_salida_servicio) || undefined} disabled={!hasPermission("servicios.editar_fechas")} required
@@ -1072,7 +1073,7 @@ export default function ServicioDetalle() {
             <span>Fecha de salida</span>
             <SelectorFecha value={fechaLocal(servicio.fecha_salida_servicio)} min={fechaLocal(servicio.fecha_entrada_servicio)} disabled={!hasPermission("servicios.editar_fechas")}
               onChange={(v) => cambiarFecha("fecha_salida_servicio", v)} />
-            {!servicio.fecha_salida_servicio && <small>Sin capturar: la nota usa la fecha en que se genera.</small>}
+            {!servicio.fecha_salida_servicio && <small>Vacía: la nota usa la fecha del día.</small>}
           </label>
           {[["km_llegada", "Km de entrada"], ["km_salida", "Km de salida"]].map(([campo, etiqueta]) => (
             <label key={campo} className="orden-fecha orden-km">
@@ -1083,8 +1084,10 @@ export default function ServicioDetalle() {
                 onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                 onBlur={(e) => { const v = e.target.value.replace(/[^\d]/g, ""); if (v !== String(servicio[campo] ?? "")) guardarCampoVehiculo({ [campo]: v }); }}
               />
+              <em className="orden-km-sufijo">km</em>
             </label>
           ))}
+          </div>
           <button type="button" className={`orden-hero-expandir orden-hero-taller${fichaTab === "taller" ? " abierto" : ""}`} aria-expanded={fichaTab === "taller"} onClick={() => setFichaTab((t) => (t === "taller" ? null : "taller"))}>
             <IconoAuto valor="🏢" size={15} /><span>{fichaTab === "taller" ? "Ocultar datos del taller" : "Datos del taller"}</span><span className="orden-hero-flecha">▾</span>
           </button>
