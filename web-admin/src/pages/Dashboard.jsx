@@ -15,11 +15,11 @@ import { Icono } from "../components/Icono";
 
 import { Skeleton } from "../components/Skeleton";
 const COLORS = {
-  petrol: "#2563EB",
+  petrol: "var(--blue-600)",
   petrolDark: "#17191D",
   petrolLight: "#6B7280",
-  green: "#16845B",
-  red: "#B91C1C",
+  green: "var(--teal-600)",
+  red: "var(--red-600)",
   grey: "#9CA3AF",
 };
 

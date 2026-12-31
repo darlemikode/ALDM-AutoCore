@@ -4078,18 +4078,18 @@ select option:disabled { color: #8d8d8f; }
   --color-primary-hover: #B80500;
   --color-sidebar: #17191D;
   --color-surface-dark: #292D33;
-  --color-background: #F2F4F7;
-  --color-surface: #FFFFFF;
-  --color-text: #202329;
-  --color-text-muted: #6B7280;
+  --color-background: #E3E6EA;
+  --color-surface: #FAFBFC;
+  --color-text: #1A1D21;
+  --color-text-muted: #5C6470;
   --color-text-sidebar: #E5E7EB;
-  --color-border: #E2E5EA;
+  --color-border: #CDD2D9;
   --color-success: #16845B;
   --color-warning: #F59E0B;
   --color-danger: #B91C1C;
   --color-info: #2563EB;
   --color-neutral: #6B7280;
-  --borde-campo: #CBD0D8;
+  --borde-campo: #CDD2D9;
   --fondo-campo: #FFFFFF;
   --anillo-foco: 0 0 0 3px rgba(225, 6, 0, 0.22);
   --font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -4103,7 +4103,7 @@ select option:disabled { color: #8d8d8f; }
   --paper-0: var(--color-background);
   --paper-100: var(--color-surface);
   --ink-900: var(--color-text);
-  --ink-700: #4B5563;
+  --ink-700: #434A54;
   --ink-500: var(--color-text-muted);
   --ink-300: var(--color-border);
   --contorno: var(--color-border);
@@ -4121,15 +4121,15 @@ select option:disabled { color: #8d8d8f; }
   --blue-100: #DBEAFE;
 }
 
-/* Tema oscuro: mismas familias, superficies carbón */
+/* Tema oscuro: mismas familias, superficies carbón (Carbón sobrio: el rojo solo en acciones y alertas) */
 :root[data-theme="dark"] {
   --paper-0: #121418;
-  --paper-100: #1B1E23;
+  --paper-100: #1E2228;
   --ink-900: #F2F4F7;
-  --ink-700: #C3C8D0;
-  --ink-500: #8E95A0;
-  --ink-300: #30353C;
-  --contorno: #3A4048;
+  --ink-700: #C9CED6;
+  --ink-500: #9BA3AF;
+  --ink-300: #363C44;
+  --contorno: #363C44;
   --petrol-600: #FF3B30;
   --petrol-500: var(--color-primary);
   --petrol-300: #FF7A70;
@@ -4142,9 +4142,12 @@ select option:disabled { color: #8d8d8f; }
   --warn-100: #3A2A0F;
   --blue-600: #60A5FA;
   --blue-100: #16283A;
-  --borde-campo: #3A4048;
-  --fondo-campo: #15181C;
+  --borde-campo: #363C44;
+  --fondo-campo: #171A1F;
   --shadow-card: 0 1px 0 rgba(255,255,255,0.03) inset, 0 6px 20px rgba(0,0,0,0.4);
+  --color-text: #F2F4F7;
+  --color-sidebar: #0E1013;
+  --color-surface-dark: #23272D;
 }
 
 body { font-family: var(--font-body); }
@@ -4408,11 +4411,37 @@ tbody td:last-child { border-right: 1px solid var(--color-border); }
 :root[data-theme="dark"] .modal { box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.45); }
 
 /* Delineado en tema oscuro: --color-border era claro (#E2E5EA) y dibujaba líneas blancas */
-:root[data-theme="dark"] { --color-border: #2E333A; --color-surface: #1B1E23; --color-background: #121418; }
+:root[data-theme="dark"] { --color-border: #363C44; --color-surface: #1E2228; --color-background: #121418; }
 .vista-toggle-iconos { border: none !important; background: var(--paper-100); box-shadow: 0 1px 3px rgba(23, 25, 29, .16), 0 6px 16px rgba(23, 25, 29, .08); }
-:root[data-theme="dark"] .vista-toggle-iconos { background: #1B1E23; box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 6px 16px rgba(0,0,0,.45); }
+:root[data-theme="dark"] .vista-toggle-iconos { background: var(--paper-100); box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 6px 16px rgba(0,0,0,.45); }
 :root:not(.__) .btn-icono, :root:not(.__) .chip-rango, :root:not(.__) .cat-chip { border-color: color-mix(in srgb, var(--color-text) 12%, transparent); }
-:root[data-theme="dark"] .btn-icono, :root[data-theme="dark"] .chip-rango, :root[data-theme="dark"] .cat-chip { border-color: #2E333A; }
+:root[data-theme="dark"] .btn-icono, :root[data-theme="dark"] .chip-rango, :root[data-theme="dark"] .cat-chip { border-color: var(--color-border); }
+
+/* Tema claro "Plata": indicadores neutros; el rojo queda para acciones y alertas */
+:root:not([data-theme="dark"]) .kpi-card { border-left-color: #AEB5BF; }
+:root:not([data-theme="dark"]) .kpi-card.alert { border-left-color: var(--red-600); }
+:root:not([data-theme="dark"]) .kpi-card.ok { border-left-color: var(--teal-600); }
+:root:not([data-theme="dark"]) .kpi-card:not(.alert):not(.ok):not(.kpi-card-accion) .kpi-icono { color: var(--ink-700); background: color-mix(in srgb, var(--ink-700) 10%, transparent); }
+:root:not([data-theme="dark"]) .page-header h1 svg { color: var(--ink-700); }
+/* Botones "Nuevo…" en rojo sólido (se veían rosa deslavado en claro) */
+html:root:not([data-theme="dark"]) .page-header .btn.btn-nuevo.btn-nuevo { background: var(--color-primary) !important; border-color: transparent !important; color: #fff !important; }
+html:root:not([data-theme="dark"]) .page-header .btn.btn-nuevo.btn-nuevo:hover:not(:disabled) { background: var(--color-primary-hover) !important; }
+html:root:not([data-theme="dark"]) .page-header .btn.btn-nuevo.btn-nuevo *:not(.btn-nuevo-mas) { color: #fff !important; }
+
+/* Tema oscuro "Carbón sobrio": indicadores neutros; el rojo queda para acciones y alertas */
+:root[data-theme="dark"] .kpi-card { border-left-color: var(--contorno); }
+:root[data-theme="dark"] .kpi-card.alert { border-left-color: var(--red-600); }
+:root[data-theme="dark"] .kpi-card.ok { border-left-color: var(--teal-600); }
+:root[data-theme="dark"] .kpi-card:not(.alert):not(.ok):not(.kpi-card-accion) .kpi-icono { color: var(--ink-700); background: color-mix(in srgb, var(--ink-700) 14%, transparent); }
+:root[data-theme="dark"] .kpi-card.alert .kpi-icono { color: var(--red-600); background: color-mix(in srgb, var(--red-600) 14%, transparent); }
+:root[data-theme="dark"] .kpi-card.ok .kpi-icono { color: var(--teal-600); background: color-mix(in srgb, var(--teal-600) 14%, transparent); }
+:root[data-theme="dark"] .page-header h1 svg { color: var(--ink-700); }
+/* Azules y verdes de estado aclarados para que se lean sobre carbón */
+:root[data-theme="dark"] .orden-num { color: color-mix(in srgb, var(--acc) 55%, #fff); }
+:root[data-theme="dark"] .badge-etapa { color: color-mix(in srgb, var(--c) 55%, #fff); }
+:root[data-theme="dark"] .btn-icono-peligro { color: var(--red-600); }
+:root[data-theme="dark"] .btn-agregar.btn-borrar-todo:not(:hover) { color: var(--red-600) !important; border-color: var(--red-600) !important; }
+:root[data-theme="dark"] .selfecha-panel { background: var(--paper-100); }
 
 /* ---------- Filas de tabla con más énfasis ---------- */
 :root:not(.__) tbody tr { background: var(--paper-100); border-radius: 12px; transition: box-shadow .15s ease, background .15s ease; }
