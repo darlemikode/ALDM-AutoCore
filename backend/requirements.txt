@@ -17,4 +17,4 @@ Pillow>=13.0,<14; python_version >= "3.11"  # 13.x corrige fallas de seguridad; 
 dnspython>=2.9.2; python_version >= "3.11"  # la usa email-validator; versión sin fallas conocidas
 pyodbc==5.2.0
 azure-storage-blob==12.23.1
-redis==5.0.8
+redis==8.1.0
