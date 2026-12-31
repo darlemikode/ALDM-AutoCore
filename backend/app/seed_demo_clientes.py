@@ -18,7 +18,6 @@ import random
 import string
 import sys
 
-from sqlalchemy import func
 
 from . import models
 from .database import DATABASE_URL, SessionLocal, es_sqlite

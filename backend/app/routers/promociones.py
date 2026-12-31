@@ -4,19 +4,15 @@ inicio de la app de clientes. La imagen se sube igual que las fotos (mismo
 directorio `app/uploads/`, sin depender de ningún servicio externo).
 """
 import os
-import shutil
-import uuid
-from datetime import date
 
 from .. import almacenamiento
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
 from ..database import get_db
 from ..subida_archivos import leer_y_validar_imagen, nombre_unico, guardar
-from ..security import get_current_user, require_permission
+from ..security import require_permission
 
 router = APIRouter(prefix="/api/promociones", tags=["promociones"])
 

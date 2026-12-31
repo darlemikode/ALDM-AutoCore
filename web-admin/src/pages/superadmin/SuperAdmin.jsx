@@ -53,7 +53,7 @@ export default function SuperAdmin() {
         ))}
       </nav>
       <Routes>
-        <Route index element={<Navigate to="resumen" replace />} />
+        <Route index element={<Navigate to="/superadmin/resumen" replace />} />
         <Route path="resumen" element={<Resumen />} />
         <Route path="talleres" element={<Talleres />} />
         <Route path="talleres/:id" element={<TallerDetalle />} />
@@ -68,7 +68,7 @@ export default function SuperAdmin() {
         <Route path="bitacora" element={<Bitacora />} />
         <Route path="rendimiento" element={<Rendimiento />} />
         <Route path="alertas" element={<Alertas />} />
-        <Route path="*" element={<Navigate to="resumen" replace />} />
+        <Route path="*" element={<Navigate to="/superadmin/resumen" replace />} />
       </Routes>
     </>
   );

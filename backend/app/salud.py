@@ -210,7 +210,7 @@ async def vigilar() -> None:
             _pendiente["veces"] += 1
             if _pendiente["veces"] < 2:
                 continue
-            anterior, _ultimo_nivel = _ultimo_nivel, nivel
+            _ultimo_nivel = nivel
             _pendiente.update(nivel=None, veces=0)
             api = e["api"]
             detalle = f"{api['err5xx_5m']} errores 5xx de {api['req_5m']} peticiones en 5 min, p95 {api['p95_ms']} ms"

@@ -24,7 +24,7 @@ from ..security import generar_password_temporal, hash_password, invalidar_token
 from ..seed import rol_admin_de, sembrar_taller
 from ..suscripciones import (
     registrar_renovacion,
-    ESTADOS_MANUALES, calcular_estado, contenido_qr, invalidar, obtener_config, precio_periodo, sumar_meses,
+    ESTADOS_MANUALES, calcular_estado, contenido_qr, invalidar, obtener_config, precio_periodo,
 )
 
 def registrar_acceso(request: Request, db: Session = Depends(get_db_global), user=Depends(require_superadmin)):

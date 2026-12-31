@@ -6,8 +6,6 @@ generen bien sin importar quién los pida); solo el Dueño la edita.
 """
 import os
 import re
-import shutil
-import uuid
 
 from .. import almacenamiento
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile

@@ -9,7 +9,7 @@ seguridad real (un RFC fiscal ya es un dato que el propio documento impreso
 expone).
 
 Usa Fernet (AES-128 en modo CBC + HMAC, de la librería `cryptography`, que
-ya viene instalada por `python-jose[cryptography]`). La llave sale de
+está en requirements.txt). La llave sale de
 FIELD_ENCRYPTION_KEY en .env; si no está configurada, estos campos se
 guardan tal cual (no truena el sistema, pero avisa una sola vez en el log).
 """

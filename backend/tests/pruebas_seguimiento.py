@@ -69,11 +69,13 @@ pub = httpx.Client(base_url=args.url, timeout=30)  # sin Authorization ni X-Tall
 r = pub.get(f"/seguimiento/{TOK}")
 check(r.status_code == 200, "el cliente ve el seguimiento sin sesión", r.text)
 J = r.json()
-check(J["orden"]["folio"] == ID and J["montos"]["total"] == 1000 and J["montos"]["saldo"] == 1000, "muestra folio, total y saldo", J.get("montos"))
+check(J["orden"]["folio"] == ID, "muestra el folio", J.get("orden"))
+check(J.get("montos") is None and not J.get("montos_visibles"), "los montos NO salen antes de «listo para entrega»", J.get("montos"))
 check(any(x["descripcion"] == "Balatas delanteras" and x["es_refaccion"] for x in J["conceptos"]), "lista la refacción", J.get("conceptos"))
 texto = r.text
-check("QA-SEG Cliente" not in texto and f"55{S}" not in texto and f"QASEG{S}" not in texto and "ABC1234" not in texto,
-      "NO expone nombre, teléfono, VIN ni placas completas")
+check(f"55{S}" not in texto and f"QASEG{S}" not in texto and "ABC1234" not in texto,
+      "NO expone teléfono, VIN ni placas completas")
+check(J.get("cliente") == f"QA-SEG Cliente {S}", "del cliente solo muestra nombre y apellido paterno", J.get("cliente"))
 check(J["orden"]["placas"] == "••••234", "las placas salen enmascaradas", J["orden"]["placas"])
 check("no-store" in r.headers.get("cache-control", "") and "noindex" in r.headers.get("x-robots-tag", ""), "sin caché y sin indexar")
 
@@ -88,6 +90,8 @@ for etapa in ("en_reparacion", "espera_refacciones", "listo_entrega"):
     r = pub.get(f"/seguimiento/{TOK}")
     check(r.status_code == 200 and r.json()["orden"]["etapa"] == etapa, f"sigue activo en «{etapa}»", r.text)
 check(len(pub.get(f"/seguimiento/{TOK}").json()["historial"]) >= 3, "muestra el historial de avance")
+J = pub.get(f"/seguimiento/{TOK}").json()
+check(J.get("montos_visibles") and J["montos"]["total"] == 1000 and J["montos"]["saldo"] == 1000, "en «listo para entrega» ya muestra total y saldo", J.get("montos"))
 
 print("6. Finalizar la orden apaga el enlace al instante")
 r = cli.post(f"/servicios/{ID}/finalizar", headers=h(T), json={"tipo_pago": "efectivo", "monto_recibido": 1000, "notificar_cliente": False})

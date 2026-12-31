@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from .. import models, schemas
 from ..database import get_db
-from ..security import get_current_user, require_permission, generar_codigo_invitacion
+from ..security import require_permission, generar_codigo_invitacion
 from datetime import datetime
 
 router = APIRouter(prefix="/api/clientes", tags=["clientes"])

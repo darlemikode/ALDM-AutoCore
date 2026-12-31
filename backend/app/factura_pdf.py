@@ -17,8 +17,8 @@ from reportlab.lib.units import mm
 from reportlab.platypus import KeepTogether, Paragraph, Spacer, Table, TableStyle
 
 from .pdf_diseno import (
-    ACCENT, ACCENT_SOFT, E, INK, LINE, ROJO, ROJO_SOFT, OK, OK_SOFT, SOFT, WARN, WARN_SOFT, PlantillaDocumento, aviso, dos_columnas,
-    esc, fmt, pastilla, seccion, tabla_conceptos, tarjeta, totales,
+    ACCENT, E, LINE, ROJO, ROJO_SOFT, OK, SOFT, WARN, PlantillaDocumento, aviso, dos_columnas,
+    esc, fmt, seccion, tabla_conceptos, tarjeta, totales,
 )
 
 ANCHO = 183.9 * mm

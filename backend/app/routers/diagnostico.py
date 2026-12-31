@@ -45,7 +45,6 @@ TABLA = {
     "P0113": ("Sensor de temperatura de aire de admisión (IAT) señal alta", ["Sensor IAT", "Conector o cableado abierto"], ["Revisar conector y cableado", "Probar/cambiar sensor"]),
     "P0101": ("Sensor MAF fuera de rango", ["MAF sucio", "Fuga de aire después del MAF", "Filtro de aire tapado"], ["Limpiar MAF con limpiador específico", "Revisar mangueras de admisión"]),
     "P0102": ("Sensor MAF señal baja", ["MAF defectuoso", "Cableado/conector"], ["Revisar conector", "Cambiar MAF"]),
-    "P0113": ("Sensor IAT señal alta", ["Sensor IAT", "Cableado abierto"], ["Revisar conector", "Cambiar sensor"]),
     "P0121": ("Sensor de posición del acelerador (TPS) fuera de rango", ["Cuerpo de aceleración sucio", "Sensor TPS", "Cableado"], ["Limpiar cuerpo de aceleración", "Reaprender posición del acelerador"]),
     "P0131": ("Sensor O2 (banco 1, sensor 1) voltaje bajo", ["Sensor O2", "Fuga de escape", "Mezcla pobre"], ["Revisar fugas de escape", "Cambiar sensor O2"]),
     "P0135": ("Falla en calefactor del sensor O2 (B1S1)", ["Calefactor del sensor", "Fusible", "Cableado"], ["Revisar fusible y conector", "Cambiar sensor O2"]),

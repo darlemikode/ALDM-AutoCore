@@ -697,23 +697,6 @@ def _url_nota(tipo: str, servicio, costos):
 def descargar_recibo(servicio_id: int, formato: str = Query("carta", pattern="^(carta|ticket)$"), db: Session = Depends(get_db), user=Depends(require_permission("servicios.ver_precios"))):
     # Ya no hay «recibo»: toda nota es «Nota de remisión»
     return descargar_nota_remision(servicio_id, formato, db, user)
-    from ..recibo_pdf import generar_recibo_pdf  # import diferido: evita cargar reportlab si no se usa
-
-    servicio = _get_servicio_o_404(db, servicio_id)
-    _exigir_cliente_y_vehiculo(servicio)
-    costos = _calcular_costos(servicio)
-    taller = db.query(models.ConfiguracionTaller).first()
-    from ..inspeccion_pdf import inspeccion_de_servicio
-    if formato == "ticket":
-        from ..ticket_pdf import generar_ticket
-        pdf_bytes = generar_ticket("recibo", servicio, costos, taller, _url_nota("recibo", servicio, costos))
-    else:
-        pdf_bytes = generar_recibo_pdf(servicio, costos, taller, inspeccion_de_servicio(db, models, servicio_id))
-    return StreamingResponse(
-        io.BytesIO(pdf_bytes),
-        media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{_nombre_pdf(servicio, "Orden")}"'},
-    )
 
 
 @router.get("/{servicio_id}/nota-remision")
@@ -748,7 +731,6 @@ async def finalizar_orden(servicio_id: int, payload: schemas.FinalizarServicioIn
     2) cierra la orden (status 'cerrado', fecha de entrega, etapa final),
     3) avisa al cliente por el chat de la orden, push a su app y, si hay SMTP,
        por correo con la nota de remisión adjunta."""
-    from fastapi.concurrency import run_in_threadpool
     from ..notifications import enviar_nota_al_cliente
 
     servicio = _get_servicio_o_404(db, servicio_id)
@@ -940,7 +922,6 @@ EXTENSIONES_FOTO = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".gif"}
 
 async def guardar_foto_chat(archivo: UploadFile) -> str:
     """Guarda la foto del chat en app/uploads/ y regresa el nombre del archivo."""
-    import os
 
     from ..subida_archivos import leer_y_validar_imagen, nombre_unico, guardar
 

@@ -14,7 +14,8 @@ Orden de prioridad:
 import os
 
 from fastapi import HTTPException, Request
-from jose import JWTError, jwt
+import jwt
+from jwt import PyJWTError as JWTError
 from sqlalchemy.orm import Session
 
 from . import models

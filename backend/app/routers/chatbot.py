@@ -18,7 +18,8 @@ límite todavía.
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from jose import JWTError, jwt
+import jwt
+from jwt import PyJWTError as JWTError
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
