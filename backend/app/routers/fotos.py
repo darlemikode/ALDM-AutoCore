@@ -7,8 +7,6 @@ medio (S3, Cloudinary, etc.), así que no hace falta ninguna cuenta ni
 credencial adicional para que esto funcione.
 """
 import os
-import shutil
-import uuid
 
 from .. import almacenamiento
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile

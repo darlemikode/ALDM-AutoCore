@@ -1,13 +1,11 @@
 """Todos los catálogos simples, generados con la fábrica CRUD genérica."""
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
 from ..crud_factory import make_crud_router
 from ..database import get_db
 from ..security import require_permission
-from .. import almacenamiento
-from ..subida_archivos import leer_y_validar_imagen, nombre_unico
 
 router = APIRouter()
 

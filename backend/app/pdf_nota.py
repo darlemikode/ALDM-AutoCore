@@ -594,65 +594,11 @@ def generar_recibo(servicio, costos, taller=None, inspeccion=None) -> bytes:
 
 
 def generar_nota_remision(servicio, costos, taller=None, inspeccion=None) -> bytes:
-    from .recibo_pdf import nombre_refaccion
 
     # Diseño elegante para todos los talleres (ver nota_elegante.py); «Nota simple» solo oculta abonado y saldo
     from .nota_elegante import generar_nota_elegante
     return generar_nota_elegante(servicio, costos, taller, inspeccion)
 
-    buffer = BytesIO()
-    entrega = f"{(fecha_mx(servicio.fecha_salida_servicio) or hoy_mx()):%d/%m/%Y}"
-    liquidado = costos.saldo_pendiente <= 0
-    cliente = datos_cliente(servicio.cliente)
-    vehiculo, placas = datos_vehiculo(servicio.vehiculo, km=servicio.km_llegada)
-    plantilla = PlantillaLateral(
-        taller, "Nota de remisión", "Entrega de vehículo", f"#{servicio.id_servicio:05d}",
-        [f"Entrada {fecha_mx(servicio.fecha_entrada_servicio):%d/%m/%Y}", f"Salida {entrega}"],
-        cliente, vehiculo, placas, TERMINOS_REMISION, "Nota de remisión",
-    )
-    doc = plantilla.documento(buffer)
-    story = []
-    if servicio.es_garantia:
-        story += [motivo("Reclamación de garantía", f"Orden original #{servicio.id_servicio_original:05d}" + (f" · {servicio.motivo_garantia}" if servicio.motivo_garantia else "")), Spacer(1, 4 * mm)]
-    story += [panel_detalle([
-        ("Motivo de ingreso", servicio.nombre_servicio or "—"),
-        ("Diagnóstico", servicio.diagnostico or "Sin diagnóstico registrado."),
-        ("Trabajos realizados", servicio.operaciones or servicio.nombre_servicio or "Sin detalle registrado."),
-    ]), Spacer(1, 6 * mm)]
-    story.append(tabla_lineas(servicio.detalles, lambda d: _nombre_detalle(d, nombre_refaccion),
-                              lambda d: (f"Refacción: {nombre_refaccion(d)}" if nombre_refaccion(d) and nombre_refaccion(d) != d.descripcion and d.descripcion else None)))
-    story.append(Spacer(1, 6 * mm))
-    simple = bool(getattr(taller, "nota_simple", False))
-    izquierda = resumen_por_tipo(servicio.detalles, sin_servicios=simple)
-    if servicio.km_proximo_servicio:
-        izquierda += [Spacer(1, 3 * mm), Paragraph(f"Próximo servicio recomendado a los {esc(servicio.km_proximo_servicio)} km.",
-                                                   ParagraphStyle("n_prox", parent=_TXT, fontSize=7.8, leading=10.5, textColor=OK, fontName="Helvetica-Bold"))]
-    if simple:
-        # Sin estatus de pago ni saldo: solo el total, con número y letra al final
-        from .factura_pdf import importe_con_letra
-        derecha = totales_lateral([("Total del servicio", fmt(costos.total))], 62 * mm, final_idx=0)
-    else:
-        derecha = totales_lateral(
-            [("Total del servicio", fmt(costos.total)), ("Pagado", fmt(costos.total_abonado)), ("Liquidado" if liquidado else "Saldo restante", fmt(costos.saldo_pendiente))],
-            62 * mm, final_idx=0, saldo_idx=2,
-            saldo_color=OK if liquidado else ACCENT, saldo_fondo=OK_SOFT if liquidado else ACCENT_SOFT,
-        )
-    story.append(fila_resumen_totales(izquierda, derecha))
-    if simple:
-        story += [Spacer(1, 2 * mm), Paragraph(f"<b>Total: {fmt(costos.total)}</b> &nbsp;·&nbsp; ({esc(importe_con_letra(costos.total))})",
-                                               ParagraphStyle("n_letra", parent=_TXT, alignment=TA_RIGHT, fontSize=8.4, leading=11))]
-    if servicio.comentarios_finales:
-        story += [Spacer(1, 6 * mm), motivo("Comentarios", servicio.comentarios_finales)]
-    story.append(KeepTogether([
-        Spacer(1, 7 * mm),
-        Paragraph("CONFORMIDAD", ParagraphStyle("n_conf", parent=_ET, textColor=ACCENT)),
-        Spacer(1, 1.5 * mm),
-        Paragraph("Declaro que recibí el vehículo arriba descrito a mi entera satisfacción, revisado y en las condiciones convenidas con el taller.", _TXT),
-        firmas(["Nombre y firma del cliente", "Firma / sello del taller"], ANCHO),
-    ]))
-    story += plantilla.hoja_inspeccion(inspeccion)
-    doc.build(story)
-    return buffer.getvalue()
 
 
 def generar_cotizacion(cotizacion, costos, taller=None) -> bytes:
@@ -667,7 +613,6 @@ def generar_cotizacion(cotizacion, costos, taller=None) -> bytes:
     )
     doc = plantilla.documento(buffer)
     story = [motivo("Concepto", cotizacion.titulo or "—", secundario=None), Spacer(1, 6 * mm)]
-    from .recibo_pdf import nombre_refaccion
     story.append(tabla_lineas(
         cotizacion.detalles,
         lambda d: d.descripcion or (d.refaccion.nombre_refaccion if d.refaccion else None) or "Concepto",

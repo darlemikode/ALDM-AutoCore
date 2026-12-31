@@ -14,9 +14,9 @@ Seguridad:
     solo se guarda su SHA-256 para buscarlo (y una copia cifrada con
     FIELD_ENCRYPTION_KEY para poder volver a mostrar el enlace al personal).
   · Sin login: el taller sale del propio token, no de un encabezado.
-  · Solo se muestra lo necesario: estatus, avance, conceptos y montos. Nunca
-    nombre, teléfonos, correo, VIN ni comentarios internos; las placas salen
-    enmascaradas.
+  · Solo se muestra lo necesario: estatus, avance, conceptos y montos (estos solo
+    en «listo para entrega»). Del cliente, solo nombre y apellido paterno; nunca
+    teléfonos, correo, VIN ni comentarios internos; las placas salen enmascaradas.
   · Límite de peticiones por IP, sin caché y sin indexar en buscadores.
 """
 import hashlib

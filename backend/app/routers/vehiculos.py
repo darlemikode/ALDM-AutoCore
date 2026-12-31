@@ -1,5 +1,4 @@
 import logging
-import uuid
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -11,7 +10,7 @@ from sqlalchemy.orm import Session, aliased, joinedload
 from .. import models, schemas
 from ..database import get_db
 from .. import cache
-from ..security import get_current_user, require_permission
+from ..security import require_permission
 
 router = APIRouter(prefix="/api/vehiculos", tags=["vehículos"])
 

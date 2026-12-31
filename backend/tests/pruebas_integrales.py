@@ -146,7 +146,7 @@ with Caso("PI-04", "Orden de servicio: alta, conceptos, refacciones e inventario
                                              "km_llegada": "45000", "km_proximo_servicio": "50000", "diagnostico": "Ruido en frenos",
                                              "tipos_mantenimiento_ids": [t["id_tipo_servicio"] for t in tipos[:2]]})
     orden = j(r)
-    c.ok(r.status_code == 201 and orden.get("status") == "abierto" and orden.get("etapa") == "recibido", "orden abierta en etapa 'recibido'", r.text)
+    c.ok(r.status_code == 201 and orden.get("status") == "abierto" and orden.get("etapa") == "en_proceso", "orden abierta en etapa «Recibido» (en_proceso)", r.text)
     c.ok(len(orden.get("historial_etapas", [])) == 1, "historial de etapas inicial")
     c.ok(orden.get("iva_porcentaje") == 0 and orden.get("costos", {}).get("total") == 0, "sin IVA automático: IVA 0 y total $0")
     contexto["orden"] = orden
@@ -175,9 +175,10 @@ oid = contexto.get("orden", {}).get("id_servicio")
 
 with Caso("PI-05", "Seguimiento: etapas y chat de la orden", "HU-ORD-04, HU-ORD-05") as c:
     r = req("GET", "/servicios/etapas-disponibles", T)
-    c.ok(r.status_code == 200 and len(j(r)) == 7, "7 etapas disponibles", r.text)
+    claves = {e.get("clave") for e in j(r)} if r.status_code == 200 else set()
+    c.ok({"en_proceso", "en_reparacion", "espera_refacciones", "listo_entrega", "cerrado", "garantia"} <= claves, "etapas del kanban disponibles", r.text)
     r = req("PUT", f"/servicios/{oid}/etapa", T, json={"etapa": "en_reparacion", "comentario": "QA-PI cambio de balatas"})
-    c.ok(r.status_code == 200 and j(r).get("etapa") == "en_reparacion" and len(j(r).get("historial_etapas", [])) == 2, "cambiar etapa guarda historial", r.text)
+    c.ok(r.status_code == 200 and j(r).get("etapa") == "en_reparacion" and len(j(r).get("historial_etapas", [])) >= 2 and any(h.get("etapa") == "en_reparacion" for h in j(r).get("historial_etapas", [])), "cambiar etapa guarda historial", r.text)
     ids = [h.get("id_registro") for h in j(r).get("historial_etapas", [])]
     c.ok(all(ids) and len(set(ids)) == len(ids), "cada registro del historial tiene id único")
     r = req("PUT", f"/servicios/{oid}/etapa", T, json={"etapa": "inventada"})
@@ -197,7 +198,7 @@ with Caso("PI-06", "Cobro: abonos y finalización de la orden", "HU-ORD-06, HU-O
     f = j(r)
     s = f.get("servicio", {})
     c.ok(r.status_code == 200 and abs(f.get("cambio", -1) - 108) < 0.01, "cambio correcto ($1000 − $892 = $108)", r.text)
-    c.ok(s.get("status") == "cerrado" and s.get("pagado") is True and s.get("etapa") == "listo_entrega", "orden cerrada, pagada y en 'listo para entrega'")
+    c.ok(s.get("status") == "cerrado" and s.get("pagado") is True and s.get("etapa") == "cerrado", "orden cerrada, pagada y en «Órdenes finalizadas»", s)
     c.ok(s.get("costos", {}).get("saldo_pendiente") == 0, "saldo en $0")
     r = req("POST", f"/servicios/{oid}/detalles", T, json={"descripcion": "extra", "costo_extra": 10})
     c.ok(r.status_code == 400, "orden cerrada no acepta conceptos → 400", r.status_code)
@@ -213,7 +214,7 @@ with Caso("PI-08", "Garantía, reapertura y cancelación", "HU-ORD-08, HU-ORD-09
     r = req("POST", "/servicios/", T, json={"id_cliente": cliente.get("id_cliente"), "id_vehiculo": veh.get("id_vehiculo"), "nombre_servicio": "QA-PI Garantía frenos",
                                              "es_garantia": True, "id_servicio_original": oid, "motivo_garantia": "Rechinido"})
     g = j(r)
-    c.ok(r.status_code == 201 and g.get("etapa") == "diagnostico", "orden de garantía arranca en diagnóstico", r.text)
+    c.ok(r.status_code == 201 and g.get("etapa") == "garantia", "orden de garantía arranca en la columna «Garantía»", r.text)
     r = req("POST", "/servicios/", T, json={"id_cliente": cliente.get("id_cliente"), "id_vehiculo": veh.get("id_vehiculo"), "nombre_servicio": "x", "es_garantia": True})
     c.ok(r.status_code == 400, "garantía sin orden original → 400", r.status_code)
     r = req("GET", f"/servicios/{oid}/reclamaciones", T)
@@ -338,7 +339,7 @@ with Caso("PI-16", "Seguridad: roles, permisos y aislamiento de tokens", "HU-SEG
     r = req("POST", "/auth/roles", T, json={"nombre": f"QA-PI Rol {SUFIJO}"})
     c.ok(r.status_code == 400, "rol duplicado → 400", r.status_code)
     usuario = f"qapi{SUFIJO}"
-    r = req("POST", "/auth/usuarios", T, json={"username": usuario, "password": "secreta1", "nombre_completo": "QA-PI Usuario", "id_rol": rol.get("id_rol")})
+    r = req("POST", "/auth/usuarios", T, json={"username": usuario, "correo": f"{usuario}@prueba.mx", "password": "secreta1", "nombre_completo": "QA-PI Usuario", "id_rol": rol.get("id_rol")})
     u = j(r)
     c.ok(r.status_code == 201 and "password" not in u and "hashed_password" not in u, "crear usuario sin exponer contraseña", r.text)
     r = cli.post("/auth/login", data={"username": usuario, "password": "secreta1"})

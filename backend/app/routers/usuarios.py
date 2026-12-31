@@ -111,6 +111,19 @@ def actualizar(usuario_id: int, payload: schemas.UsuarioUpdate, db: Session = De
     if not usuario:
         raise HTTPException(status_code=404, detail="Usuario no encontrado.")
     datos = payload.model_dump(exclude_unset=True)
+    tid = taller_actual(db)
+    compartido = es_compartido(usuario, tid)
+    # Un usuario que también trabaja en otro taller es de todos: aquí solo se cambia su rol y si está
+    # activo EN ESTE taller; sus datos personales (nombre, usuario, teléfono, correo) no.
+    if compartido and any(k in datos for k in ("username", "nombre_completo", "telefono", "correo")):
+        raise HTTPException(status_code=403, detail="Este usuario también trabaja en otro taller: aquí solo puedes cambiar su rol o desactivarlo en tu taller. Sus datos personales los cambia él desde su perfil.")
+    if "activo" in datos:
+        membresia = usuario.membresia(tid)
+        activo = bool(datos.pop("activo"))
+        if membresia is not None:
+            membresia.activo = activo
+        if not compartido:
+            usuario.activo = activo
     # El correo es con el que se entra y se recupera la contraseña: nunca cambia directo.
     correo_nuevo = _separar_cambio_correo(usuario, datos)
     if "username" in datos:
@@ -155,5 +168,12 @@ def eliminar(usuario_id: int, db: Session = Depends(get_db), user=Depends(requir
     usuario = usuarios_del_taller(db).filter(models.Usuario.id_usuario == usuario_id).first()
     if not usuario:
         raise HTTPException(status_code=404, detail="Usuario no encontrado.")
+    tid = taller_actual(db)
+    if es_compartido(usuario, tid):
+        # También trabaja en otro taller: solo se le quita el acceso a este, la cuenta sigue viva para los demás
+        for m in [m for m in usuario.membresias if m.id_taller == tid]:
+            usuario.membresias.remove(m)
+        db.commit()
+        return None
     db.delete(usuario)
     db.commit()

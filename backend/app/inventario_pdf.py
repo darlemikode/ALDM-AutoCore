@@ -154,7 +154,6 @@ def generar_ticket_pdf(venta, taller) -> bytes:
     W = 72 * mm  # área imprimible típica de un rollo de 80 mm
     m = 3 * mm
     ancho = W - 2 * m
-    fuente, tam = "Helvetica", 8
 
     # Se arma primero la lista de renglones para conocer el alto exacto
     c0 = canvas.Canvas(io.BytesIO())

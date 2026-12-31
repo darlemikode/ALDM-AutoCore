@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, joinedload
 
 from .. import models, schemas
-from ..auditoria import hora_local_taller, registrar as registrar_auditoria, offset_valido, TOLERANCIA_RELOJ
+from ..auditoria import hora_local_taller, registrar as registrar_auditoria, TOLERANCIA_RELOJ
 from ..database import get_db
 from ..push_notifications import enviar_push
 from ..vehiculo_utils import orden_abierta_del_vehiculo

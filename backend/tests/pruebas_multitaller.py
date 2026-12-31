@@ -36,6 +36,21 @@ def check(cond, desc, detalle=""):
     return cond
 
 
+def token_alta(correo):
+    """El alta del administrador llega por correo; en pruebas el enlace se genera directo
+    (requiere correr con las mismas DATABASE_URL y SECRET_KEY que el servidor)."""
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from app import models, password_tokens
+    from app.database import SessionLocal
+    db = SessionLocal()
+    try:
+        u = db.query(models.Usuario).filter(models.Usuario.correo == correo).first()
+        return password_tokens.generar_token(u, password_tokens.TIPO_SETUP)
+    finally:
+        db.close()
+
+
 def h(token, **extra):
     d = {"Authorization": f"Bearer {token}"}
     d.update(extra)
@@ -67,20 +82,26 @@ basico = next(p for p in paquetes if p["nombre"] == "Arranque")
 premium = max(paquetes, key=lambda p: p["precio_mensual"])
 
 print("2. Alta de un taller nuevo (en prueba)")
+CORREO_B = f"qamtb{S}@prueba.mx"
 r = cli.post("/superadmin/talleres", headers=h(TA), json={
-    "nombre_comercial": f"QA-MT Taller B {S}", "telefono": "4770000000", "id_paquete": premium["id_paquete"], "en_prueba": True,
-    "admin": {"nombre_completo": "Admin B", "username": f"qamtb{S}", "password": "secretoB1"},
+    "nombre_comercial": f"QA-MT Taller B {S}", "telefono": "4770000000", "correo": CORREO_B, "contacto_nombre": "Admin B",
+    "id_paquete": premium["id_paquete"], "en_prueba": True,
 })
-check(r.status_code == 201, "crear taller B con su administrador", r.text)
+check(r.status_code == 201, "crear taller B (el alta del administrador va por correo)", r.text)
+ra = cli.post("/auth/password/establecer", json={"token": token_alta(CORREO_B), "username": f"qamtb{S}", "password_nueva": "secretoB1"})
+check(ra.status_code == 200, "el dueño de B crea su usuario y contraseña con el enlace", ra.text)
 B = r.json()
 ID_B, COD_B = B.get("id_taller"), B.get("codigo")
 check(B.get("estado", {}).get("estado") == "prueba", "B arranca en prueba", B.get("estado"))
 check(B.get("suscripcion", {}).get("fecha_vencimiento") == str(date.today() + timedelta(days=10)), "prueba vence en los días configurados", B.get("suscripcion"))
-check(bool(COD_B), "B tiene código para su QR", B)
 
 r = login(f"qamtb{S}", "secretoB1")
 check(r.status_code == 200 and r.json()["id_taller"] == ID_B, "admin B entra directo a su taller", r.text)
 TB = r.json()["access_token"]
+# El código del QR lo captura el propio dueño al entrar la primera vez (Datos del taller)
+rc = cli.put("/configuracion-taller/", headers=h(TB), json={"codigo_taller": f"QAMTB{S}"})
+COD_B = (rc.json() or {}).get("codigo_taller") if rc.status_code == 200 else None
+check(COD_B == f"QAMTB{S}", "el dueño de B captura el código para su QR", rc.text[:200])
 check(r.json()["estado_suscripcion"]["estado"] == "prueba", "B ve su estado de prueba", r.json().get("estado_suscripcion"))
 check("proveedores.ver" in r.json()["permisos"], "B tiene todos los permisos del paquete Full Garage")
 r = cli.get("/superadmin/talleres", headers=h(TB))
@@ -130,13 +151,13 @@ marcas_b = cli.get("/vehiculos-marcas/", headers=h(TB))
 check(marcas_b.status_code == 200 and len(marcas_b.json()) > 10, "B ve el catálogo general de marcas", marcas_b.status_code)
 base_marcas = "/vehiculos-marcas"
 general = marcas_b.json()[0]
+# El catálogo general lo administra solo ALDM (súper admin); los talleres lo leen
 nueva = cli.post(f"{base_marcas}/", headers=h(TB), json={"nombre_marca": f"QA-MT Marca B {S}"})
-check(nueva.status_code == 201, "B agrega una marca propia", nueva.text)
-check(all(m["nombre_marca"] != f"QA-MT Marca B {S}" for m in cli.get(f"{base_marcas}/", headers=h(TA)).json()), "A no ve la marca propia de B")
+check(nueva.status_code == 403, "B no puede agregar marcas al catálogo general", nueva.status_code)
 e = cli.put(f"{base_marcas}/{general['id_marca_vehiculo']}", headers=h(TB), json={"nombre_marca": "hack"})
 check(e.status_code == 403, "B no puede editar una marca del catálogo general", e.status_code)
-e = cli.put(f"{base_marcas}/{general['id_marca_vehiculo']}", headers=h(TA), json={"nombre_marca": general["nombre_marca"] + " "})
-check(e.status_code == 200, "el taller principal sí administra el catálogo general", e.text[:200])
+e = cli.put(f"/superadmin/catalogos/vehiculos-marcas/{general['id_marca_vehiculo']}", headers=h(TA), json={"nombre_marca": general["nombre_marca"]})
+check(e.status_code == 200, "el súper admin sí administra el catálogo general", e.text[:200])
 cli.put(f"{base_marcas}/{general['id_marca_vehiculo']}", headers=h(TA), json={"nombre_marca": general["nombre_marca"]})
 
 print("5. Usuario con acceso a 2 talleres")
@@ -187,8 +208,8 @@ check(cli.get("/auth/me", headers=h(TB)).status_code == 200, "aun bloqueado pued
 r = cli.post(f"/superadmin/talleres/{ID_B}/renovar", headers=h(TA), json={"id_tipo_cobro": TIPO_BIM, "metodo_pago": "transferencia", "referencia": "QA-MT"})
 check(r.status_code == 201, "registrar pago/renovación", r.text)
 pago = r.json()
-esperado = round(premium["precio_mensual"] * 2 * 0.97, 2)
-check(abs(pago["monto"] - esperado) < 0.01, "monto = precio mensual × meses − descuento", (pago["monto"], esperado))
+esperado = round(premium["precio_mensual"] * 2 * 0.97 * 1.16, 2)  # los paquetes son «+ IVA» (IVA_SUSCRIPCION=16)
+check(abs(pago["monto"] - esperado) < 0.05, "monto = (precio mensual × meses − descuento) + IVA", (pago["monto"], esperado))
 check(pago["periodo_desde"] == str(date.today()), "vencida: el nuevo periodo empieza hoy", pago)
 check(cli.post("/clientes/", headers=h(TB), json={"nombre_cliente": f"QA-MT tras renovar {S}"}).status_code == 201, "renovado: vuelve a capturar")
 r = cli.post(f"/superadmin/talleres/{ID_B}/renovar", headers=h(TA), json={"metodo_pago": "efectivo"})
@@ -204,7 +225,7 @@ check(cli.get("/clientes/", headers=h(TB)).status_code == 200, "reactivado → a
 
 print("8. App de clientes por QR")
 r = cli.get("/portal-cliente/taller", headers={"X-Taller": COD_B})
-check(r.status_code == 200 and r.json()["id_taller"] == ID_B, "el QR (código) identifica al taller", r.text)
+check(r.status_code == 200 and r.json()["codigo"] == COD_B, "el QR (código) identifica al taller", r.text)
 check(cli.get("/portal-cliente/taller", headers={"X-Taller": "NOEXISTE999"}).status_code == 404, "código inválido → 404")
 inv = cli.post(f"/clientes/{cb['id_cliente']}/invitar", headers=h(TB))
 check(inv.status_code == 200, "B genera invitación", inv.text)
@@ -219,25 +240,24 @@ check([s["id_servicio"] for s in mis] == [sb["id_servicio"]], "el cliente ve sol
 r = cli.post("/portal-cliente/login", headers={"X-Taller": A.get("codigo_taller")}, json={"identificador": f"55{S}", "password": "cliente1"})
 check(r.status_code == 401, "con el QR de A no entra (su cuenta es de B)", r.status_code)
 
-print("9. Taller sin administrador: el dueño lo registra al entrar la primera vez")
-r = cli.post("/superadmin/talleres", headers=h(TA), json={"nombre_comercial": f"QA-MT Taller C {S}", "id_paquete": premium["id_paquete"], "en_prueba": True})
-check(r.status_code == 201 and r.json()["pendiente_activacion"] and r.json()["codigo_activacion"], "alta sin administrador genera código de activación", r.text[:300])
+print("9. Alta de taller: el dueño crea su acceso con el enlace que le llega por correo")
+CORREO_C = f"qamtc{S}@prueba.mx"
+r = cli.post("/superadmin/talleres", headers=h(TA), json={"nombre_comercial": f"QA-MT Taller C {S}", "correo": CORREO_C, "id_paquete": premium["id_paquete"], "en_prueba": True})
+check(r.status_code == 201 and r.json()["pendiente_activacion"], "el taller nuevo queda pendiente de que el dueño entre", r.text[:300])
 C = r.json()
-check(cli.post("/auth/verificar-activacion", json={"codigo_taller": C["codigo"], "codigo_activacion": "MALO1234"}).status_code == 400, "código de activación incorrecto → 400")
-check(cli.post("/auth/verificar-activacion", json={"codigo_taller": COD_B, "codigo_activacion": C["codigo_activacion"]}).status_code == 400, "código de otro taller → 400")
-r = cli.post("/auth/verificar-activacion", json={"codigo_taller": C["codigo"].lower(), "codigo_activacion": C["codigo_activacion"].lower()})
-check(r.status_code == 200 and r.json()["nombre"] == C["nombre_comercial"], "verificar muestra el taller", r.text)
-base = {"codigo_taller": C["codigo"], "codigo_activacion": C["codigo_activacion"]}
-check(cli.post("/auth/activar-taller", json={**base, "nombre_completo": "X", "username": f"qamtb{S}", "password": "secreto1"}).status_code == 400, "no deja usar un usuario ya ocupado")
-r = cli.post("/auth/activar-taller", json={**base, "nombre_completo": "Dueño C", "username": f"qamtc{S}", "password": "secretoC1"})
-check(r.status_code == 200 and r.json()["id_taller"] == C["id_taller"] and r.json()["rol"] == "Administrador General", "el dueño registra su usuario y entra como Administrador", r.text[:300])
+check(cli.post("/superadmin/talleres", headers=h(TA), json={"nombre_comercial": "QA-MT repetido", "correo": CORREO_C}).status_code == 400, "no deja dar de alta otro taller con el mismo correo")
+check(cli.post("/auth/password/establecer", json={"token": "no-es-un-token", "username": f"qamtc{S}", "password_nueva": "secretoC1"}).status_code == 400, "un enlace inventado no sirve")
+tok_c = token_alta(CORREO_C)
+check(cli.post("/auth/password/establecer", json={"token": tok_c, "username": f"qamtb{S}", "password_nueva": "secretoC1"}).status_code == 400, "no deja usar un usuario ya ocupado")
+r = cli.post("/auth/password/establecer", json={"token": tok_c, "username": f"qamtc{S}", "password_nueva": "secretoC1"})
+check(r.status_code == 200 and r.json()["id_taller"] == C["id_taller"] and r.json()["rol"] == "Administrador General", "el dueño crea su usuario y entra como Administrador", r.text[:300])
 TCC = r.json().get("access_token")
 check(cli.get("/clientes/", headers=h(TCC)).json() == [], "entra a SU taller vacío")
-check(cli.post("/auth/activar-taller", json={**base, "nombre_completo": "Otro", "username": f"qamtc2{S}", "password": "secretoC1"}).status_code == 400, "el código ya no sirve una segunda vez")
+check(cli.post("/auth/password/establecer", json={"token": tok_c, "username": f"qamtc2{S}", "password_nueva": "otroC123"}).status_code == 400, "el enlace ya no sirve una segunda vez")
 check(login(f"qamtc{S}", "secretoC1").status_code == 200, "después entra con usuario y contraseña")
 r = cli.get(f"/superadmin/talleres/{C['id_taller']}", headers=h(TA)).json()
-check(not r["pendiente_activacion"] and r["codigo_activacion"] is None, "ya no aparece pendiente de activar", r.get("pendiente_activacion"))
-check(cli.post(f"/superadmin/talleres/{C['id_taller']}/codigo-activacion", headers=h(TA)).status_code == 400, "no se regenera código si ya tiene administrador")
+check(not r["pendiente_activacion"], "ya no aparece pendiente de activar", r.get("pendiente_activacion"))
+check(cli.post(f"/superadmin/talleres/{C['id_taller']}/reenviar-invitacion", headers=h(TA)).status_code == 400, "no se reenvía la invitación si ya tiene administrador")
 
 print("10. Estadísticas")
 r = cli.get("/superadmin/resumen", headers=h(TA))

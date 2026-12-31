@@ -102,7 +102,7 @@ def _avisar_soporte(datos: dict) -> None:
 
 def _usuario(request: Request | None) -> str | None:
     try:
-        from jose import jwt
+        import jwt
 
         from .security import ALGORITHM, SECRET_KEY
 

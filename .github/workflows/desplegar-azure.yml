@@ -16,7 +16,12 @@ env:
   AZURE_WEBAPP_NAME: aldm-autocore-app
 
 jobs:
+  # Si alguna prueba falla, no se despliega
+  pruebas:
+    uses: ./.github/workflows/pruebas-backend.yml
+
   desplegar:
+    needs: pruebas
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

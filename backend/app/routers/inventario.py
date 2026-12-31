@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from .. import models, schemas
 from ..database import get_db
-from ..security import get_current_user, require_permission
+from ..security import require_permission
 
 router = APIRouter(prefix="/api/inventario", tags=["inventario"])
 

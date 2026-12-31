@@ -15,7 +15,7 @@ from reportlab.platypus import Image, KeepInFrame, PageBreak, Paragraph, Spacer,
 
 from . import almacenamiento
 from .pdf_diseno import (
-    ACCENT, ACCENT_SOFT, ALTO_ENCABEZADO, CARPETA_UPLOADS, E, LINE, OK, OK_SOFT, ROJO, ROJO_SOFT, WARN, WARN_SOFT,
+    ACCENT, ACCENT_SOFT, ALTO_ENCABEZADO, E, LINE, OK, OK_SOFT, ROJO, ROJO_SOFT, WARN, WARN_SOFT,
     Sombra, caja_texto, esc, seccion,
 )
 

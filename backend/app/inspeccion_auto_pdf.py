@@ -15,7 +15,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Flowable, Image, KeepInFrame, PageBreak, Paragraph, Spacer, Table, TableStyle
 
 from . import almacenamiento
-from .pdf_diseno import ACCENT, INK, INK_2, LINE, MUTED, SOFT, esc
+from .pdf_diseno import ACCENT, INK, INK_2, LINE, MUTED, esc
 
 # ---------------------------------------------------------------------------
 # Zonas (mismo criterio que el panel y la página de seguimiento)
@@ -361,7 +361,6 @@ class _Mapa(Flowable):
         for lado, zs in (("i", self.izq), ("d", self.der)):
             zs = sorted(zs, key=lambda z: -ancla[z][1])  # de arriba hacia abajo
             tops = []
-            prev = self.h + 1
             for z in zs:
                 alto = self.cartas[z]["alto"]
                 deseado = self.h - ancla[z][1] - alto / 2    # distancia desde arriba
